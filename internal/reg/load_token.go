@@ -18,6 +18,8 @@ type CompToken struct {
 	// present in the save file (registered anyway, for forward
 	// compatibility with saves made before it existed).
 	Register func(r *Registry, wantSize *uint32) error
+
+	typ reflect.Type
 }
 
 // LoadComp declares that a Load call may need to register component type
@@ -28,6 +30,7 @@ func LoadComp[T any]() CompToken { return LoadCompOf(reflect.TypeFor[T]()) }
 func LoadCompOf(t reflect.Type) CompToken {
 	return CompToken{
 		Name: t.String(),
+		typ:  t,
 		Register: func(r *Registry, wantSize *uint32) error {
 			if wantSize != nil && uint32(t.Size()) != *wantSize {
 				return fmt.Errorf("goke: Load: component %q size mismatch: save file has %d bytes, current type has %d", t, *wantSize, t.Size())

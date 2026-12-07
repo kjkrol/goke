@@ -21,4 +21,17 @@
 // This mirrors, byte for byte, the rule comp.ValidateEncodable enforces at
 // registration time — by the time a value reaches this package, its type is
 // already known to be encodable.
+//
+// # Layouts
+//
+// Each entry of a save's component directory carries, beside the type's
+// name, size and alignment, its layout: every leaf the encoder writes, in
+// its order, by its field's path and what is written there ("Pos.X
+// float32", "Corners [4]float32", "When time.Time (MarshalBinary)"). Load
+// checks every component the save holds against its type's layout now
+// before it registers anything or reads any value, and refuses one that
+// differs with a [LayoutError] naming the first leaf that does; the size
+// check follows. A file of another [FormatVersion] is refused with a
+// [FormatError]: format 1, written before saves carried layouts, cannot be
+// checked and is never read.
 package persist

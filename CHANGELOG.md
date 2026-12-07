@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+  ## [3.7.0]
+
+  ### Breaking Changes ⚠️
+  * **Breaking for saves: a file written by an earlier version is refused.** The save format is
+  version 2; a file of format 1 is refused with a `FormatError` saying it was written before
+  saves carried their components' layouts and cannot be checked. There is no migration.
+
+  ### Added ✨
+  * **A save carries each component type's field layout**, in its component directory: every
+  value the encoder writes, in its order, by its field's path and what is written there (nested
+  structs by their fields, blank fields left out, an array by its length, `int` and `uint` as
+  the 64 bits written, a type marshalling itself as one value named by its type). `Load` checks
+  every component the save holds against its type now before it reads any value and refuses one
+  whose layout differs: a field's type or width changed, a field added, removed, renamed or
+  moved, an array's length changed. A size check alone let a field widened inside the same size
+  (a `uint8` grown to `uint32` where padding was) read past its values, ending in `EOF` or in
+  wrong data without a word.
+  * **`LayoutError` and `FormatError`**, told apart with `errors.As`: a `LayoutError` names the
+  `Component`, the first `Field` that differs by its path, and what the save (`Saved`) and the
+  type (`Now`) hold there; a `FormatError` the save's `Version` and the `Supported` one. A save
+  refused for either leaves the ECS as it was, nothing registered.
+
+  ### Fixed 🐛
+  * **A type with only one of `MarshalBinary` and `UnmarshalBinary` is saved and loaded by its
+  fields**, as the registration checks it. The encoder took `MarshalBinary` alone and the
+  decoder `UnmarshalBinary` alone, so such a type was written as one opaque value and read back
+  field by field: wrong values or an `EOF`. A type with both is one opaque value as before.
+
   ## [3.6.1]
 
   ### Changed

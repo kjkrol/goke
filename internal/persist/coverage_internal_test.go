@@ -145,6 +145,7 @@ func covReq[T any](di *comp.DefIndex) CompRequest {
 	rt := reflect.TypeFor[T]()
 	return CompRequest{
 		Name: rt.String(),
+		Type: rt,
 		Register: func(wantSize *uint32) error {
 			di.Intern(rt)
 			return nil
@@ -201,8 +202,13 @@ func TestReadHeader_BadVersion(t *testing.T) {
 	var buf bytes.Buffer
 	buf.WriteString(Magic)
 	_ = writeUint32(&buf, FormatVersion+1)
-	if err := readHeader(&buf); err == nil {
-		t.Fatal("expected an error for an unsupported format version")
+	err := readHeader(&buf)
+	var format *FormatError
+	if !errors.As(err, &format) || *format != (FormatError{Version: 3, Supported: 2}) {
+		t.Fatalf("a save of format 3: error %v, want a FormatError of 3 against 2", err)
+	}
+	if want := "goke: Load: the save is of format 3, this build reads format 2"; err.Error() != want {
+		t.Errorf("a save of format 3 refused as %q, want %q", err, want)
 	}
 }
 
@@ -247,6 +253,7 @@ func covReqErr[T any]() CompRequest {
 	rt := reflect.TypeFor[T]()
 	return CompRequest{
 		Name: rt.String(),
+		Type: rt,
 		Register: func(wantSize *uint32) error {
 			return errors.New("forced registration failure")
 		},
@@ -254,9 +261,11 @@ func covReqErr[T any]() CompRequest {
 }
 
 func TestRegisterComponents_MatchedRegisterError_Propagates(t *testing.T) {
-	headers := []compHeader{{Name: reflect.TypeFor[covPosition]().String(), Size: 4, Align: 4}}
-	if err := registerComponents(headers, []CompRequest{covReqErr[covPosition]()}); err == nil {
-		t.Fatal("expected the matched Register's error to propagate")
+	rt := reflect.TypeFor[covPosition]()
+	headers := []compHeader{{Name: rt.String(), Size: 8, Align: 4, Layout: layoutOf(rt)}}
+	err := registerComponents(headers, []CompRequest{covReqErr[covPosition]()})
+	if err == nil || err.Error() != "forced registration failure" {
+		t.Fatalf("expected the matched Register's error to propagate, got %v", err)
 	}
 }
 

@@ -2,11 +2,13 @@ package persist_test
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
 	"unsafe"
 
+	"github.com/kjkrol/goke/v3/internal/comp"
 	"github.com/kjkrol/goke/v3/internal/persist"
 )
 
@@ -140,6 +142,54 @@ func TestValue_RoundTrip_StructWithMarshaledField(t *testing.T) {
 	if got != v {
 		t.Errorf("withMarshaledField: got %+v, want %+v", got, v)
 	}
+}
+
+func TestValue_BothCodecMethodsWriteOneOpaqueValue(t *testing.T) {
+	v := marshaledPoint{x: 1, y: 2}
+	var buf bytes.Buffer
+	err := persist.EncodeValue(&buf, reflect.TypeFor[marshaledPoint](), unsafe.Pointer(&v))
+	if err != nil {
+		t.Fatalf("EncodeValue: %v", err)
+	}
+	if want := append([]byte{0, 0, 0, 3}, "1,2"...); !bytes.Equal(buf.Bytes(), want) {
+		t.Errorf("marshaledPoint written as % x, want its MarshalBinary's % x", buf.Bytes(), want)
+	}
+}
+
+// marshalsOnly has MarshalBinary alone and unmarshalsOnly UnmarshalBinary alone: the
+// registration takes neither as one opaque value, so neither do the encoder and the decoder.
+type marshalsOnly struct{ V int32 }
+
+func (marshalsOnly) MarshalBinary() ([]byte, error) { return []byte("opaque"), nil }
+
+type unmarshalsOnly struct{ V int32 }
+
+func (*unmarshalsOnly) UnmarshalBinary([]byte) error { return errors.New("read as opaque") }
+
+func goesByItsFields[T comparable](t *testing.T, v T) {
+	t.Helper()
+	if err := comp.ValidateEncodable(reflect.TypeFor[T]()); err != nil {
+		t.Fatalf("%T refused at registration: %v", v, err)
+	}
+	var buf bytes.Buffer
+	if err := persist.EncodeValue(&buf, reflect.TypeFor[T](), unsafe.Pointer(&v)); err != nil {
+		t.Fatalf("EncodeValue: %v", err)
+	}
+	if buf.Len() != 4 {
+		t.Errorf("%T written in %d bytes, want its field's 4", v, buf.Len())
+	}
+	var out T
+	if err := persist.DecodeValue(&buf, reflect.TypeFor[T](), unsafe.Pointer(&out)); err != nil {
+		t.Fatalf("DecodeValue: %v", err)
+	}
+	if out != v {
+		t.Errorf("%T read back as %+v, want %+v", v, out, v)
+	}
+}
+
+func TestValue_OneCodecMethodAloneGoesByItsFields(t *testing.T) {
+	goesByItsFields(t, marshalsOnly{V: -7})
+	goesByItsFields(t, unmarshalsOnly{V: 9})
 }
 
 // EncodeValue/DecodeValue trust comp.ValidateEncodable to have already
