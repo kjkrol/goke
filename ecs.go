@@ -140,14 +140,16 @@ func (ecs *ECS) Reset() {
 }
 
 // Save writes a full snapshot of the world to path — every entity and
-// component, with original IDs preserved. Requires a prior [ECS.Pause]
-// (panics otherwise).
+// component, with original IDs preserved, and every component type's field
+// layout. Requires a prior [ECS.Pause] (panics otherwise).
 func (ecs *ECS) Save(path string) error { return ecs.registry.Save(path) }
 
 // Load reads a snapshot written by Save into ecs — components, archetypes,
-// and entities, with original IDs. Must run before Setup or any other
-// registration (panics otherwise); matches comps by name, any order — see
-// [LoadComp], [CompProvider].
+// and entities, with original IDs — and refuses a save of another format
+// ([FormatError]) or holding a component in another layout than its type has
+// now ([LayoutError]) before any value is read, leaving ecs as it was. Must
+// run before Setup or any other registration (panics otherwise); matches
+// comps by name, any order — see [LoadComp], [CompProvider].
 func (ecs *ECS) Load(path string, comps ...CompToken) error {
 	return ecs.registry.Load(path, comps)
 }

@@ -160,6 +160,7 @@ func (r *Registry) loadFrom(rd io.Reader, comps []CompToken) error {
 		c := c
 		requests[i] = persist.CompRequest{
 			Name: c.Name,
+			Type: c.typ,
 			Register: func(wantSize *uint32) error {
 				return c.Register(r, wantSize)
 			},
