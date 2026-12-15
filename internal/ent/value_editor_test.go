@@ -2,6 +2,7 @@ package ent_test
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 	"unsafe"
 
@@ -149,7 +150,7 @@ func TestValueEditor_MigrateWithValue_StaleVersion_ValuesStayAlignedAfterDrop(t 
 	}
 
 	values := []mVelocity{{VX: 0, VY: 0}, {VX: 999, VY: 999}, {VX: 2, VY: 2}, {VX: 3, VY: 3}}
-	payload := unsafe.Pointer(unsafe.SliceData(values))
+	payload := unsafe.Pointer(unsafe.SliceData(slices.Clone(values)))
 	vm.MigrateWithValue(snap, ids, payload)
 
 	if _, ok := m.AddressBook.Get(ids[1]); ok {
