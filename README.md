@@ -73,6 +73,15 @@ GOKe requires **Go 1.27.0** or newer.
 go get github.com/kjkrol/goke/v3
 ```
 
+Optionally, build with `GOEXPERIMENT=simd`: on amd64 with AVX2, an entity moved on its own then has
+its components of 32 bytes and more copied a vector at a time, with the same results (see
+[Performance](#performance)); `goke.SIMD()` reports whether it does. The build without it needs
+nothing and is the default.
+
+```bash
+GOEXPERIMENT=simd go build ./...
+```
+
 <a id="features"></a>
 
 # ✨ Key Features
@@ -118,12 +127,16 @@ Benchmarked at a population of **1,024** entities (**100,000** for `Remove Entit
 | **Direct Access** | **Seek (single entity)** | **4.0 - 17.9 ns/ent** | **0** | Index lookup, independent of include/exclude mask |
 | **Direct Access** | **SeekH (homogeneous, cached archetype)** | **2.1 - 15.7 ns/ent** | **0** | Skips generation/mask checks after a prior Seek |
 | **Structural** | **Batch Create** | **8.0 - 18.8 ns/ent** | 0-1 | Factory-based chunk writes |
-| **Structural** | **Add Component** | **5.9 - 18.7 ns/ent** | 0 (grows past N=8) | Archetype migration (1 → 1+N components) |
-| **Structural** | **Add Tag** | **5.6 - 12.9 ns/ent** | **0** | Archetype migration (zero-size component) |
-| **Structural** | **Remove Component** | **14.1 - 19.4 ns/ent** | 0 (grows at N=1) | Archetype migration (10 → 10-N components) |
-| **Structural** | **Add Component + Value (ValueEditor)** | **6.2 - 43.7 ns/ent** | **0** | Archetype migration + per-entity value write |
-| **Structural** | **Bulk Remove (Remover)** | **14.4 - 86.2 ns/ent** | **0** | `CmdBuf`-batched migration, one `Sync` per chunk |
-| **Structural** | **Remove Entity** | **101.7 ns/op** (population 100,000) | **0** | Swap-and-pop + index recycling |
+| **Structural** | **Add Component** | **5.3 - 27.9 ns/ent** | 0 (grows past N=8) | Archetype migration (1 → 1+N components) |
+| **Structural** | **Add Tag** | **5.3 - 5.5 ns/ent** | **0** | Archetype migration (zero-size component) |
+| **Structural** | **Remove Component** | **21.1 - 30.1 ns/ent** | 0 (grows at N=1) | Archetype migration (10 → 10-N components) |
+| **Structural** | **Add Component + Value (ValueEditor)** | **5.3 - 37.5 ns/ent** | **0** | Archetype migration + per-entity value write |
+| **Structural** | **Bulk Remove (Remover)** | **20.1 - 70.0 ns/ent** | **0** | `CmdBuf`-batched migration, one `Sync` per chunk |
+| **Structural** | **Remove Entity** | **99.8 ns/op** (population 100,000) | **0** | Swap-and-pop + index recycling |
+
+Built with `GOEXPERIMENT=simd` on a CPU with AVX2, removing or migrating scattered entities of 256 B
+to 2 KB takes 2–9% less; small components and entities in contiguous runs measure alike
+in both builds ([numbers](./BENCHMARKS.md#wide-entities-and-the-simd-build)).
 
 > **Deep Dive**: For the full per-component-count breakdown, methodology, and reproduction instructions, see [**BENCHMARKS.md**](./BENCHMARKS.md).
 
@@ -133,6 +146,8 @@ Run the benchmark suite on your own hardware:
 
 ```bash
 make bench
+make bench-simd   # the same, built with GOEXPERIMENT=simd
+make test-simd    # every test, built with GOEXPERIMENT=simd
 ```
 
 # Real-World Example
@@ -301,7 +316,7 @@ Current development focus and planned improvements:
 "Zero-allocation" describes what the hot paths do, not where the memory lives.
 
 * **Chunks are ordinary Go heap memory.** No off-heap allocation, no `mmap`, no CGO. Memory is allocated when a chunk is created, not while iterating.
-* **The GC sees every pointer stored in a chunk.** An archetype whose components are all pointer-free is allocated as a plain byte block, which the GC never scans. An archetype with a component that holds a pointer (a `string`, a `time.Time`) is allocated through a Go type generated for its layout, so the GC has its exact pointer bitmap.
+* **The GC sees every pointer stored in a chunk.** An archetype whose components are all pointer-free is allocated as a plain byte block, which the GC never scans. An archetype with a component that holds a pointer (a `string`, a `time.Time`) is allocated through a Go type generated for its layout, so the GC has its exact pointer bitmap. When an entity moves or goes, such components are copied and cleared through the GC's write barriers.
 * **Component access stays inside one allocation.** A component's address is `unsafe.Add` from the chunk's base, with no `uintptr` round trip. The test suite runs with `-race`, which enables `checkptr`.
 * **Component types are checked on first use.** A component may be built, recursively, from bools, numeric types, strings, structs with exported fields and fixed-size arrays. Pointers, `uintptr`, slices, maps, interfaces, channels, funcs and unexported fields panic with the offending field's path. A type implementing both `encoding.BinaryMarshaler` and `encoding.BinaryUnmarshaler` is accepted as opaque, whatever it holds — the rule exists so that every component can be saved.
 * **A pointer-backed field costs a jump.** A string's bytes live outside the chunk, so reading them leaves the contiguous column. GOKe logs this once per component type; keep such fields out of components iterated in hot loops.

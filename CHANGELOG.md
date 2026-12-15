@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+  ## [3.8.0]
+
+  ### Added ✨
+  * **An optional SIMD build: `GOEXPERIMENT=simd`.** On amd64, on a CPU with AVX2, an entity
+  moved on its own has its components of 32 bytes and more copied a vector at a time, with the
+  same results. `goke.SIMD()` reports whether it does; `make test-simd`, `test-simd-emulated`,
+  `vet-simd`, `bench-simd` and `bench-save-simd` run that build. Over scattered
+  entities of 256 B to 2 KB, removal and migration take 2–9% less; elsewhere both builds measure
+  alike. The default build needs no flag.
+  * **Benchmarks of removal and migration** for entities of 256 B to 2 KB (`Benchmark_Wide_…`) and
+  of eight strings (`Benchmark_Strings_…`).
+
+  ### Changed
+  * **Compaction fills adjoining holes with one block copy per column** instead of an entity at a
+  time. Half of 1,024 entities of ten components, taken in order, are removed
+  in 30 ns each instead of 87 and migrated in 24 instead of 87; taken at random, in about 16%
+  less. Entities of 256 B to 2 KB gain 6–42% in order.
+  * **The order of the entities left after a partial removal or migration differs from 3.7.0's**:
+  the tail's entities that fill adjoining holes keep their order, where they came reversed. The
+  order was never promised.
+
+  ### Fixed 🐛
+  * **A component holding a string, or a type marshalling itself, could lose its value when its
+  entity moved while the GC was marking**: moves between archetypes, compaction, removal,
+  `ValueEditor` and `AddOne` copied and cleared such values as plain bytes, unseen by the GC,
+  which could then free what they point to: a crash (`found pointer to free object`) or another
+  value's bytes. They now go through write barriers, which moving an entity
+  of eight strings pays for with 8–62% more time. Components without pointers were never affected
+  and pay nothing.
+
   ## [3.7.0]
 
   ### Breaking Changes ⚠️
