@@ -1,0 +1,29 @@
+# The tests of the simd build on amd64; go.yml runs the plain one.
+name: simd-amd64
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [test-simd, test-simd-emulated, vet-simd]
+    name: make ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: CPU
+        run: |
+          lscpu | grep 'Model name'
+          grep -o -w avx2 /proc/cpuinfo | sort -u
+      - run: make ${{ matrix.target }}

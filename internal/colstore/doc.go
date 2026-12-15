@@ -29,6 +29,12 @@
 // live ones, and the tail's entities fill the rest, a block per column where holes adjoin. The
 // order of the entities left is not kept.
 //
+// # SIMD
+//
+// Built with GOEXPERIMENT=simd on amd64, a slot copied on its own has its pointer-free columns of
+// 32 bytes and more moved through AVX2 registers, on a CPU that has them; [Wide] reports whether
+// it does. Every other copy, and every other build, uses the runtime's.
+//
 // # IDSeeder
 //
 // [IDSeeder] is a function type injected into each [Table] via [Table.SetIDSeeder].

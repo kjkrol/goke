@@ -33,6 +33,7 @@ type Table struct {
 	chunkPack  chunk.Pack
 	columns    []ColDef
 	compColIdx columnIndex
+	wide       bool // a lone slot is copied by copySlotWide
 	seedIDs    IDSeeder
 
 	// version counts structural changes that remove or relocate existing
@@ -71,6 +72,7 @@ func (t *Table) Init(compDefs []comp.Def) {
 			Offset:   t.chunkPack.Layout.Offsets[i+1],
 		}
 	}
+	t.wide = hasWide(t.columns)
 }
 
 // --- Bake ---
@@ -296,9 +298,11 @@ func (t *Table) zeroRange(chunkPtr unsafe.Pointer, slot chunk.Slot, n int) {
 
 // copySlots copies n consecutive slots, entity column included, between ranges that do not overlap.
 func (t *Table) copySlots(dstPtr unsafe.Pointer, dstSlot chunk.Slot, srcPtr unsafe.Pointer, srcSlot chunk.Slot, n int) {
-	for i := range t.columns {
-		col := &t.columns[i]
-		col.Ptrs.Copy(col.At(dstPtr, dstSlot), col.At(srcPtr, srcSlot), n, col.CompSize)
+	if !(t.wide && n == 1 && t.copySlotWide(dstPtr, dstSlot, srcPtr, srcSlot)) {
+		for i := range t.columns {
+			col := &t.columns[i]
+			col.Ptrs.Copy(col.At(dstPtr, dstSlot), col.At(srcPtr, srcSlot), n, col.CompSize)
+		}
 	}
 }
 
