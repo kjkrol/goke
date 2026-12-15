@@ -178,7 +178,8 @@ func (d *Defragmenter) compactChunkThenSlot(t *Table, holes []SlotRef, chunkCap 
 }
 
 // compactSlots fills partial holes: contiguous block fast path first, else
-// sorted two-pointer (tail entity moves into each ascending hole). Zeroing of
+// sorted two-pointer (the tail's entities move into ascending holes, a run of
+// them at once where holes adjoin, keeping their order). Zeroing of
 // the vacated tail is deferred and done in blocks — the "freed slot = zeroed"
 // invariant is violated only inside this function and restored on return.
 func (d *Defragmenter) compactSlots(t *Table, holes []SlotRef, chunkCap int) {
@@ -226,10 +227,11 @@ func (d *Defragmenter) compactSlots(t *Table, holes []SlotRef, chunkCap int) {
 	tPtr := t.chunkPack.ChunkPtr(Idx(ti))
 	enterLen := tSlot + 1 // occupied length of the current tail chunk on entry
 
-	freeHead := func() {
-		t.chunkPack.FreeSlot(Idx(ti))
-		if tSlot > 0 {
-			tSlot--
+	// freeHead drops the last n slots of the tail chunk.
+	freeHead := func(n int) {
+		t.chunkPack.FreeSlots(Idx(ti), n)
+		if tSlot >= n {
+			tSlot -= n
 		} else if ti > 0 {
 			// Tail leaves a fully drained chunk — block-zero it now.
 			t.zeroRange(tPtr, 0, enterLen)
@@ -246,13 +248,14 @@ func (d *Defragmenter) compactSlots(t *Table, holes []SlotRef, chunkCap int) {
 
 	holeChunk := -1
 	var holePtr unsafe.Pointer
-	for _, hf := range hFlats {
+	for i := 0; i < n; {
+		hf := hFlats[i]
 		for tailF > hf && isHole(tailF) {
-			freeHead()
+			freeHead(1)
 		}
 		if tailF <= hf {
 			if tailF == hf {
-				freeHead()
+				freeHead(1)
 			}
 			break
 		}
@@ -261,14 +264,25 @@ func (d *Defragmenter) compactSlots(t *Table, holes []SlotRef, chunkCap int) {
 			holePtr = t.chunkPack.ChunkPtr(Idx(hc))
 		}
 		holeSlot := Slot(hf % chunkCap)
-		movedID := *(*uid.UID64)(t.columns[entityColumnPos].At(tPtr, Slot(tSlot)))
-		t.swapCopy(holePtr, holeSlot, tPtr, Slot(tSlot))
-		freeHead()
-		d.scratch.moves = append(d.scratch.moves, SlotMove{
-			ID:      movedID,
-			NewPtr:  holePtr,
-			NewSlot: holeSlot,
-		})
+
+		// Live tail slots never reach down into the hole run: a hole would end them first.
+		run, maxRun := 1, min(n-i, chunkCap-int(holeSlot), tSlot+1)
+		for run < maxRun && hFlats[i+run] == hf+run && !isHole(tailF-run) {
+			run++
+		}
+
+		from := Slot(tSlot + 1 - run)
+		t.copySlots(holePtr, holeSlot, tPtr, from, run)
+		movedIDs := unsafe.Slice((*uid.UID64)(t.columns[entityColumnPos].At(holePtr, holeSlot)), run)
+		for k, id := range movedIDs {
+			d.scratch.moves = append(d.scratch.moves, SlotMove{
+				ID:      id,
+				NewPtr:  holePtr,
+				NewSlot: holeSlot + Slot(k),
+			})
+		}
+		freeHead(run)
+		i += run
 	}
 
 	// Zero the vacated suffix of the final tail chunk.
@@ -305,7 +319,7 @@ func (d *Defragmenter) compactSlotsContiguous(t *Table, holes []SlotRef) bool {
 	}
 
 	if moveN > 0 {
-		t.moveRange(first.Ptr, first.Slot, Slot(holeEnd), moveN)
+		t.shiftSlots(first.Ptr, first.Slot, Slot(holeEnd), moveN)
 		movedIDs := unsafe.Slice(
 			(*uid.UID64)(t.columns[entityColumnPos].At(first.Ptr, first.Slot)), moveN)
 		for k, id := range movedIDs {

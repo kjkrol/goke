@@ -23,6 +23,12 @@
 // [Table.RemoveAt] removes the slot at a given [Pos] using swap-and-pop,
 // keeping all Chunks dense.
 //
+// # Defragmenter
+//
+// [Defragmenter.Compact] closes the holes a batch leaves: whole vacated Chunks swap places with
+// live ones, and the tail's entities fill the rest, a block per column where holes adjoin. The
+// order of the entities left is not kept.
+//
 // # IDSeeder
 //
 // [IDSeeder] is a function type injected into each [Table] via [Table.SetIDSeeder].

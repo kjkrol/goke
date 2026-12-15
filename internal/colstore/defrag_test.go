@@ -71,12 +71,11 @@ func TestTable_CompactHoles_FrontHoles(t *testing.T) {
 	if len(moves) != 2 {
 		t.Fatalf("expected 2 moves, got %d", len(moves))
 	}
-	// tail entity (savedIDs[4]) → slot 0; next tail (savedIDs[3]) → slot 1
-	if moves[0].ID != savedIDs[4] || moves[0].NewPtr != ptr0 || moves[0].NewSlot != 0 {
-		t.Errorf("move[0]: expected savedIDs[4]→slot0, got ID=%v ptr=%v slot=%v", moves[0].ID, moves[0].NewPtr, moves[0].NewSlot)
-	}
-	if moves[1].ID != savedIDs[3] || moves[1].NewPtr != ptr0 || moves[1].NewSlot != 1 {
-		t.Errorf("move[1]: expected savedIDs[3]→slot1, got ID=%v ptr=%v slot=%v", moves[1].ID, moves[1].NewPtr, moves[1].NewSlot)
+	// the tail's two entities fill the adjoining holes as one block, in their order
+	for k := range 2 {
+		if m := moves[k]; m.ID != savedIDs[3+k] || m.NewPtr != ptr0 || m.NewSlot != Slot(k) {
+			t.Errorf("move[%d]: expected savedIDs[%d]→slot%d, got ID=%v ptr=%v slot=%v", k, 3+k, k, m.ID, m.NewPtr, m.NewSlot)
+		}
 	}
 }
 

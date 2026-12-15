@@ -248,7 +248,7 @@ func (t *Table) RemoveAt(ptr unsafe.Pointer, slot Slot) (uid.UID64, bool) {
 	}
 
 	entityToMove := *(*uid.UID64)(t.columns[entityColumnPos].At(lastPtr, lastSlot))
-	t.swapCopy(ptr, slot, lastPtr, lastSlot)
+	t.copySlots(ptr, slot, lastPtr, lastSlot, 1)
 	t.zeroSlot(lastPtr, lastSlot)
 	t.chunkPack.FreeSlot(lastChunkIdx)
 
@@ -294,18 +294,19 @@ func (t *Table) zeroRange(chunkPtr unsafe.Pointer, slot chunk.Slot, n int) {
 	}
 }
 
-// moveRange copies n slots from srcSlot to dstSlot within one chunk, entity
-// column included; ranges may overlap, dstSlot being below srcSlot.
-func (t *Table) moveRange(chunkPtr unsafe.Pointer, dstSlot, srcSlot chunk.Slot, n int) {
+// copySlots copies n consecutive slots, entity column included, between ranges that do not overlap.
+func (t *Table) copySlots(dstPtr unsafe.Pointer, dstSlot chunk.Slot, srcPtr unsafe.Pointer, srcSlot chunk.Slot, n int) {
 	for i := range t.columns {
 		col := &t.columns[i]
-		col.Ptrs.Copy(col.At(chunkPtr, dstSlot), col.At(chunkPtr, srcSlot), n, col.CompSize)
+		col.Ptrs.Copy(col.At(dstPtr, dstSlot), col.At(srcPtr, srcSlot), n, col.CompSize)
 	}
 }
 
-func (t *Table) swapCopy(dstPtr unsafe.Pointer, dstSlot chunk.Slot, srcPtr unsafe.Pointer, srcSlot chunk.Slot) {
+// shiftSlots moves n consecutive slots of a chunk, entity column included, down to dstSlot; the
+// ranges may overlap.
+func (t *Table) shiftSlots(chunkPtr unsafe.Pointer, dstSlot, srcSlot chunk.Slot, n int) {
 	for i := range t.columns {
 		col := &t.columns[i]
-		col.Ptrs.Copy(col.At(dstPtr, dstSlot), col.At(srcPtr, srcSlot), 1, col.CompSize)
+		col.Ptrs.Copy(col.At(chunkPtr, dstSlot), col.At(chunkPtr, srcSlot), n, col.CompSize)
 	}
 }
