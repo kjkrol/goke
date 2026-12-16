@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+  ## [3.9.1]
+
+  ### Changed
+  * **`github.com/kjkrol/uid` v1.3.1**, which requires Go 1.27.5 and changes no code.
+
   ## [3.9.0]
 
   ### Breaking Changes ⚠️

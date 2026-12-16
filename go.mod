@@ -3,7 +3,7 @@ module github.com/kjkrol/goke/v3
 go 1.27.5
 
 require (
-	github.com/kjkrol/uid v1.3.0
+	github.com/kjkrol/uid v1.3.1
 	github.com/stretchr/testify v1.11.1
 )
 
