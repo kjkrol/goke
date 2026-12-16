@@ -89,13 +89,13 @@ func TestEditOpt_AddOf(t *testing.T) {
 	if err := comp.Add(&col1)(&s, &mi); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if err := comp.AddOf(reflect.TypeFor[tag](), &tagIdx)(&s, &mi); err != nil {
+	if err := comp.AddOf(reflect.TypeFor[tag](), &tagIdx, new(bool))(&s, &mi); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if tagIdx != -1 {
 		t.Errorf("expected AddOf of a tag to set idx -1, got %d", tagIdx)
 	}
-	if err := comp.AddOf(reflect.TypeFor[velocity](), &velIdx)(&s, &mi); err != nil {
+	if err := comp.AddOf(reflect.TypeFor[velocity](), &velIdx, new(bool))(&s, &mi); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if velIdx != 1 {

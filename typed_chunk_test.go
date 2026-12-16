@@ -38,16 +38,16 @@ func TestTypedChunks_PaddingIsNotScannedAsPointers(t *testing.T) {
 
 	const n = 64
 	var padded goke.Comp[Padded]
-	var named goke.Comp[Named]
+	var spawned, named goke.Comp[Named]
 	var ids []uid.UID64
 	var q *goke.Query
 
 	ecs.Setup(goke.SystemFn{OnInit: func(si *goke.SysInit) {
-		f := si.NewFactory(&padded, &named)
+		f := si.NewFactory(&padded, &spawned)
 		f.Create(n)
 		for f.Next() {
 			cur := &f.Cursor
-			ps, ns := padded.Slice(cur), named.Slice(cur)
+			ps, ns := padded.Slice(cur), spawned.Slice(cur)
 			for i := range f.IDs {
 				ps[i] = Padded{A: uint64(i), X: true}
 				ns[i] = Named{N: uint64(i), Label: "keep me alive"}

@@ -10,11 +10,13 @@ import (
 
 // Column is Comp for a component type known only at run time: declare one with NewColumn and
 // pass it where a &Comp[T] goes (NewQueryBuilder, NewFactory, NewEditorBuilder). Read its
-// values through Base and At, which hand out the memory Comp.Slice and Comp.At do.
+// values through Base and At, which hand out the memory Comp.Slice and Comp.At do. Like a Comp,
+// it holds one position.
 type Column struct {
-	Idx  int
-	typ  reflect.Type
-	size uintptr
+	Idx   int
+	bound bool
+	typ   reflect.Type
+	size  uintptr
 }
 
 // NewColumn is the column of the component type t.
@@ -43,16 +45,17 @@ func (c *Column) At(cur *Cursor) unsafe.Pointer {
 	return unsafe.Add(cur.Base, cur.Offsets[c.Idx]+cur.Slot*c.size)
 }
 
-func (c *Column) asTrack() Opt      { return comp.TrackOf(c.typ, &c.Idx) }
-func (c *Column) asAdd() EditOpt    { return comp.AddOf(c.typ, &c.Idx) }
+func (c *Column) asTrack() Opt      { return comp.TrackOf(c.typ, &c.Idx, &c.bound) }
+func (c *Column) asAdd() EditOpt    { return comp.AddOf(c.typ, &c.Idx, &c.bound) }
 func (c *Column) asLoad() CompToken { return LoadCompOf(c.typ) }
 
 // OptColumn is OptComp for a component type known only at run time: declare one with
-// NewOptColumn and pass it to QueryBuilder.Optional.
+// NewOptColumn and pass it to QueryBuilder.Optional. Like an OptComp, it holds one position.
 type OptColumn struct {
-	Idx  int
-	typ  reflect.Type
-	size uintptr
+	Idx   int
+	bound bool
+	typ   reflect.Type
+	size  uintptr
 }
 
 // NewOptColumn is the optional column of the component type t.
@@ -84,7 +87,7 @@ func (c *OptColumn) At(cur *Cursor) unsafe.Pointer {
 	return unsafe.Add(cur.Base, cur.OptOffsets[c.Idx]+cur.Slot*c.size)
 }
 
-func (c *OptColumn) asOptTrack() Opt { return comp.OptionalOf(c.typ, &c.Idx) }
+func (c *OptColumn) asOptTrack() Opt { return comp.OptionalOf(c.typ, &c.Idx, &c.bound) }
 
 var (
 	_ Trackable    = (*Column)(nil)

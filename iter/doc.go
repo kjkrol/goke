@@ -12,8 +12,8 @@
 // # ArrayRef[T]
 //
 // [ArrayRef][T] locates the array for component type T within the memory
-// Base points to. It holds a single int field — Idx — which is the index
-// into Cursor.Offsets that corresponds to T. Given a Cursor, ArrayRef[T]
+// Base points to. Its Idx is the index into Cursor.Offsets that corresponds
+// to T, its Bound that Idx has been set by a builder and stays. Given a Cursor, ArrayRef[T]
 // performs pointer arithmetic to produce either a typed slice
 // ([ArrayRef.Slice]) or a typed pointer ([ArrayRef.At]) with no allocation
 // and no type switch.

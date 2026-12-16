@@ -19,7 +19,7 @@ func TestValueEditorBuilder_WritesPerEntityValue(t *testing.T) {
 	_ = ecs.RegComp[Velocity]()
 
 	var pos goke.Comp[Position]
-	var vel goke.Comp[Velocity]
+	var vel, added goke.Comp[Velocity]
 	var ids []uid.UID64
 	var query *goke.Query
 	var vm *goke.ValueEditor
@@ -32,7 +32,7 @@ func TestValueEditorBuilder_WritesPerEntityValue(t *testing.T) {
 		}
 
 		query = si.NewQueryBuilder(&pos).Exclude(goke.Exclude[Velocity]()).Build()
-		vm = query.NewValueEditorBuilder(&vel).Build()
+		vm = query.NewValueEditorBuilder(&added).Build()
 		verifyQ = si.NewQueryBuilder(&pos, &vel).Build()
 	}})
 
@@ -45,7 +45,7 @@ func TestValueEditorBuilder_WritesPerEntityValue(t *testing.T) {
 				continue
 			}
 			snap := query.ChunkSnapshot()
-			vals := cb.AddCompValue(vm, &vel, snap, cursor.IDs)
+			vals := cb.AddCompValue(vm, &added, snap, cursor.IDs)
 			for i, id := range cursor.IDs {
 				v := Velocity{VX: float32(i) + 1, VY: float32(i) + 2}
 				vals[i] = v

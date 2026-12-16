@@ -18,6 +18,7 @@
 //
 // [AccessOpt] is a functional option that configures an [AccessSpec]:
 //   - [Track][T] — registers T as a data column; sets ArrayRef[T].Idx to its position
+//     and fails if it is bound at another one
 //   - [Include][T] — adds T as a filter-only requirement (no data column)
 //   - [Exclude][T] — adds T as an exclusion constraint
 //

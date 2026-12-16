@@ -91,7 +91,7 @@ func TestECS_ParallelExecution_Disjoint(t *testing.T) {
 	var health goke.Comp[Health]
 	var query *goke.Query
 	ecs.Setup(goke.SystemFn{OnInit: func(si *goke.SysInit) {
-		factory := si.NewFactory(&pos, &vel, &health)
+		factory := si.NewFactory(&pos, &health, &vel)
 		fc := &factory.Cursor
 		factory.Create(1000)
 		for factory.Next() {

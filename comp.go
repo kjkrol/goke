@@ -11,7 +11,8 @@ import (
 // Comp gives typed read/write access to a component. Declare one, pass its
 // address (&comp) directly to NewFactory/NewQueryBuilder/NewEditorBuilder —
 // it binds itself. Use Slice(cursor) in All/Factory-mode, At(cursor) in
-// Pick/Seek-mode.
+// Pick/Seek-mode. It holds one position: binding it at another one, in a
+// second query, factory or editor, panics — declare another Comp there.
 //
 // T must be encodable — recursively a bool, numeric kind, string, struct,
 // fixed-size array, or a type implementing encoding.BinaryMarshaler and
@@ -53,6 +54,7 @@ func (c *Comp[T]) asLoad() CompToken { return LoadComp[T]() }
 
 // OptComp gives typed read access to a component whose absence never
 // excludes an archetype from the query — declare with QueryBuilder.Optional.
+// Its position counts among the optional ones; like a Comp, it holds only one.
 type OptComp[T any] struct {
 	col iter.OptArrayRef[T]
 }

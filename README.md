@@ -200,9 +200,10 @@ func main() {
 	// Initialize the ECS world.
 	ecs := goke.New()
 
-	// Comp[T] gives typed read/write access to a component. The same
-	// instance can be reused across factory, editor and query — pass &comp
-	// directly, no wrapping.
+	// Comp[T] gives typed read/write access to a component: pass &comp
+	// directly, no wrapping. One may serve a factory, an editor and queries
+	// as long as it stands at the same position in each; at another one,
+	// building panics, so declare a second Comp[T].
 	var pos goke.Comp[Pos]
 	var vel goke.Comp[Vel]
 	var acc goke.Comp[Acc]
