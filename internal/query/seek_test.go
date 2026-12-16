@@ -289,3 +289,12 @@ func TestSeek_FilteredQueryBakesApartTheArchetypesWithItsColumns(t *testing.T) {
 		t.Error("Seek into an archetype without iterPos")
 	}
 }
+
+func TestSeek_IDBeyondTheIndex(t *testing.T) {
+	_, _, em := newQueryCatalog()
+	var w Walker
+	w.Init(&Matcher{EntityIndex: &em.AddressBook.Index})
+	if id := uid.UID64(1<<32 - 1); w.Seek(id) || w.SeekH(id) {
+		t.Error("an ID beyond the index is found")
+	}
+}

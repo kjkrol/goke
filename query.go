@@ -55,11 +55,9 @@ func (q *Query) Due() bool { return q.w.Due() }
 // exist or has been recycled.
 func (q *Query) Seek(entID uid.UID64) bool { return q.w.Seek(entID) }
 
-// SeekH positions q's Cursor at entID's storage slot, assuming entID is
-// alive and shares the archetype already cached by a prior Seek call on q —
-// call Seek once, then SeekH for the rest of a batch from that archetype.
-// Returns false if the archetype differs (Cursor is then unusable — call
-// Seek instead); behavior is undefined if entID is not alive.
+// SeekH is Seek within the archetype of q's last Seek, and faster: it inlines into the caller.
+// Returns false, leaving the Cursor as it was, if entID is of another archetype or not alive;
+// q.SeekH(id) || q.Seek(id) finds any entity.
 func (q *Query) SeekH(entID uid.UID64) bool { return q.w.SeekH(entID) }
 
 // Clear ends q's walk: Next reports nothing until All, Pick or Paced starts another; what q

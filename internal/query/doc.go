@@ -16,9 +16,9 @@
 // independent of the mask). Walkers of one Matcher may walk on as many
 // goroutines while no entity or archetype changes.
 //
-// SeekH is Seek's per-entity fast path: it skips the archetype-change and
-// alive checks, trusting the caller to have already established the target
-// archetype via a prior Seek on the same entity batch.
+// SeekH is Seek's per-entity fast path, short enough to inline: it finds only
+// live entities of the archetype the last Seek established, and leaves the
+// cursor alone for any other.
 //
 // # BakedTable
 //

@@ -57,7 +57,7 @@ type Walker struct {
 // Init has w walk m, standing nowhere.
 func (w *Walker) Init(m *Matcher) {
 	*w = Walker{m: m, entityIndex: m.EntityIndex, archCatalog: m.archCatalog,
-		seekLastArchID: arch.NullID}
+		seekLastArchID: arch.NoMatchID}
 }
 
 // Matcher is what w walks.
@@ -71,7 +71,7 @@ func (w *Walker) All() *Walker {
 	w.mode = modeAll
 	w.tables = w.m.BakedTablesCatalog
 	w.allIter = allIter{chunkIdx: -1}
-	w.seekLastArchID = arch.NullID // the Cursor's offsets will be a chunk's: Seek bakes afresh
+	w.seekLastArchID = arch.NoMatchID // the Cursor's offsets will be a chunk's: Seek bakes afresh
 	if w.m.pace != nil {
 		w.now = w.m.pace.Step()
 	}
@@ -104,7 +104,7 @@ func (w *Walker) Pick(selected []uid.UID64) *Walker {
 	w.mode = modePick
 	w.tables = w.m.BakedTablesCatalog
 	w.filterIter = filterIter{selected: selected, lastArchID: arch.NullID}
-	w.seekLastArchID = arch.NullID
+	w.seekLastArchID = arch.NoMatchID
 	return w
 }
 
@@ -127,35 +127,34 @@ func (w *Walker) Next() bool {
 // component. Consecutive Seeks into the same archetype reuse its column
 // offsets, baked as the archetype came.
 func (w *Walker) Seek(entID uid.UID64) bool {
-	entry, ok := w.entityIndex.Get(entID)
-	if !ok {
+	e := w.entityIndex.Lookup(entID)
+	if e == nil {
 		return false
 	}
-	if id := entry.ArchID; id != w.seekLastArchID {
+	if id := e.ArchID; id != w.seekLastArchID {
 		bt := w.m.seekTable(id)
 		if bt == nil {
 			return false
 		}
 		w.Cursor.Offsets = bt.CompOffsets
-		w.Cursor.OptOffsets = bt.OptOffsets
-		w.Cursor.OptPresent = bt.OptPresent
+		if len(bt.OptOffsets) != 0 {
+			w.Cursor.OptOffsets, w.Cursor.OptPresent = bt.OptOffsets, bt.OptPresent
+		}
 		w.seekLastArchID = id
 	}
-	w.Cursor.Set(entry.ChunkPtr, uintptr(entry.Slot))
+	w.Cursor.Set(e.ChunkPtr, uintptr(e.Slot))
 	return true
 }
 
-// SeekH (Seek homogeneous) is Seek minus the alive and archetype-change
-// checks: it assumes entID is alive and in the archetype cached by a prior
-// Seek. Returns false when the archetype differs, leaving the Cursor exactly
-// as it was — fall back to Seek. Undefined if entID is not alive.
+// SeekH (Seek homogeneous) is Seek within the archetype of the last one: false, leaving the
+// Cursor as it was, if entID is dead or of another archetype. Short enough to inline into the
+// caller, where Seek is a call.
 func (w *Walker) SeekH(entID uid.UID64) bool {
-	entry := w.entityIndex.GetUnchecked(entID)
-	if entry.ArchID != w.seekLastArchID || w.seekLastArchID == arch.NullID {
-		return false
+	e := w.entityIndex.LookupIn(entID, w.seekLastArchID)
+	if e != nil {
+		w.Cursor.Base, w.Cursor.Slot = e.ChunkPtr, uintptr(e.Slot)
 	}
-	w.Cursor.Set(entry.ChunkPtr, uintptr(entry.Slot))
-	return true
+	return e != nil
 }
 
 // ChunkSnapshot captures the chunk most recently advanced to by Next in All
