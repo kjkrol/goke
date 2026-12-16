@@ -31,40 +31,25 @@ func (s *EditSpec) Init(mi *DefIndex, opts ...EditOpt) {
 // written after the edit. col.Idx is T's position among the added data
 // columns, or -1 if T is zero-size (a tag has no column).
 func Add[T any](col *iter.ArrayRef[T]) EditOpt {
-	return func(s *EditSpec, mi *DefIndex) error {
-		def := mi.Intern(reflect.TypeFor[T]())
-		col.Idx = -1
-		if def.Size > 0 {
-			n := 0
-			for _, d := range s.AddDefs {
-				if d.Size > 0 {
-					n++
-				}
-			}
-			col.Idx = n
-		}
-		s.AddDefs = append(s.AddDefs, def)
-		return nil
-	}
+	return AddOf(reflect.TypeFor[T](), &col.Idx, &col.Bound)
 }
 
 // AddOf is Add for a component known by its type: idx gets its position among the added data
-// columns, -1 for a tag.
-func AddOf(t reflect.Type, idx *int) EditOpt {
+// columns, -1 for a tag; once bound only the same one.
+func AddOf(t reflect.Type, idx *int, bound *bool) EditOpt {
 	return func(s *EditSpec, mi *DefIndex) error {
 		def := mi.Intern(t)
-		*idx = -1
+		at := -1
 		if def.Size > 0 {
-			n := 0
+			at = 0
 			for _, d := range s.AddDefs {
 				if d.Size > 0 {
-					n++
+					at++
 				}
 			}
-			*idx = n
 		}
 		s.AddDefs = append(s.AddDefs, def)
-		return nil
+		return bind(t, idx, bound, at)
 	}
 }
 

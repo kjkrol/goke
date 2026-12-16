@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+  ## [3.9.0]
+
+  ### Breaking Changes ⚠️
+  * **Binding a column at a second position panics.** A `Comp`, `OptComp`, `Column` or `OptColumn`
+  holds one position among a query's, a factory's or an editor's columns. Given to another builder
+  at a different one, it silently took the new position, and what it was bound to first read, and
+  wrote, another component's values through it. Building now panics, naming the component and both
+  positions: declare another column there. At the same position it may be shared as before. A
+  column bound again only once its factory had finished worked, and panics now too.
+
+  ### Docs
+  * The README said a `Comp` can be reused across factory, editor and query, with no word of the
+  position.
+
   ## [3.8.1]
 
   ### Changed

@@ -14,14 +14,13 @@ var manyQueries = []int{8, 56, 256, 1024}
 // registerQueries builds n queries of rotating shapes over the standard components, none of them
 // iterated: the catalog holds a matcher for each.
 func registerQueries(si *goke.SysInit, n int) {
-	var pos goke.Comp[Pos]
-	var vel goke.Comp[Vel]
-	var acc goke.Comp[Acc]
-	var t04 goke.Comp[T04]
-	var t05 goke.Comp[T05]
-	var t06 goke.Comp[T06]
+	pos, vel, acc := new(goke.Comp[Pos]), new(goke.Comp[Vel]), new(goke.Comp[Acc])
+	t04, t05, t06 := new(goke.Comp[T04]), new(goke.Comp[T05]), new(goke.Comp[T06])
+	second, secondAcc := new(goke.Comp[Vel]), new(goke.Comp[Acc])
+	secondT04, secondT06 := new(goke.Comp[T04]), new(goke.Comp[T06])
 	shapes := [][]goke.Trackable{
-		{&pos}, {&pos, &vel}, {&vel, &acc}, {&acc, &t04}, {&t04, &t05, &t06}, {&pos, &t05}, {&vel, &t06},
+		{pos}, {pos, second}, {vel, secondAcc}, {acc, secondT04}, {t04, t05, t06}, {pos, t05},
+		{vel, secondT06},
 	}
 	for i := range n {
 		si.NewQueryBuilder(shapes[i%len(shapes)]...).Build()

@@ -27,11 +27,12 @@ func TestSeek_AfterAllOverAnotherArchetypeReadsTheRightColumn(t *testing.T) {
 			}
 		}
 		var pad goke.Comp[padding]
-		g := si.NewFactory(&pad, &comp)
+		var padded goke.Comp[labelled]
+		g := si.NewFactory(&pad, &padded)
 		g.Create(3)
 		for g.Next() {
 			for i, id := range g.Cursor.IDs {
-				comp.Slice(&g.Cursor)[i] = labelled{N: uint64(id) + 200}
+				padded.Slice(&g.Cursor)[i] = labelled{N: uint64(id) + 200}
 			}
 		}
 		q = si.NewQueryBuilder(&comp).Build()
