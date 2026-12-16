@@ -153,29 +153,20 @@ make test-simd    # every test, built with GOEXPERIMENT=simd
 
 # Real-World Example
 
-The following demo showcases a simple collision simulation built with GOKe and Ebitengine, via
-the [**gram**](https://github.com/kjkrol/gram) companion repository (formerly gokebiten).
+[**gram**](https://github.com/kjkrol/gram) is a game engine built on GOKe: it runs its worlds on the ECS and draws them
+on the GPU through WebGPU ([gogpu](https://github.com/gogpu/gogpu), pure Go).
 
-It simulates thousands of moving AABBs while maintaining a fixed 120 TPS update loop using archetype-based storage, cache-friendly iteration, and parallel systems.
+Its collision demo moves 10,485 boxes at a fixed 120 ticks per second. Every box collides with the others, bounces off
+and flashes red when hit.
 
-<table>
-  <thead>
-    <tr>
-      <th style="text-align: left; vertical-align: top; width: 400px;">
-        <video src="https://github.com/user-attachments/assets/2b921500-eb3e-49bf-98ee-ac741746e64d" width="400" autoplay loop muted playsinline></video>
-        <br>
-          <sub><strong>Stats:</strong> 2306 colliding AABBs | 120 TPS | 50 collisions/tick</sub>
-      </th>
-      <th style="text-align: left; vertical-align: top; width: 400px;">
-        <video src="https://github.com/user-attachments/assets/50695c5a-4f77-4352-87da-1fa13168415b" width="400" autoplay loop muted playsinline></video>
-        <br>
-        <sub><strong>Stats:</strong> 524 colliding AABBs | 120 TPS | 15 collisions/tick</sub>
-      </th>
-    </tr>
-  </thead>
-</table>
+<p align="center">
+  <video src="https://github.com/user-attachments/assets/fd6312ed-b063-4829-9c02-549bcf6d987f" width="512" autoplay loop muted playsinline></video>
+  <br>
+  <sub><strong>Stats:</strong> 10,485 colliding AABBs (a quarter of the window shown) | 120 TPS | 60 FPS | Intel i5-8265U, integrated UHD 620 graphics</sub>
+</p>
 
-> Source code: [gram/examples/collision-demo](https://github.com/kjkrol/gram/tree/main/examples/collision-demo)
+> Source code: [gram/examples/motion/collision](https://github.com/kjkrol/gram/tree/main/examples/motion/collision). Run it with
+> `make demo-motion-collision` in a clone of gram.
 
 <a id="example"></a>
 # Example
