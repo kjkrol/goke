@@ -10,7 +10,8 @@ import "unsafe"
 // so the pointer stays reachable across GC cycles regardless of how it's
 // reinterpreted here.
 type ArrayRef[T any] struct {
-	Idx int
+	Idx   int
+	Bound bool // Idx is set and stays
 }
 
 // Slice returns the array of T currently addressable via cur.Base/Offsets.
@@ -27,7 +28,8 @@ func (c *ArrayRef[T]) At(cur *Cursor) *T {
 // OptArrayRef locates the array for an optionally-present component type T
 // within a Cursor's data — present iff cur.OptPresent[Idx] is true.
 type OptArrayRef[T any] struct {
-	Idx int
+	Idx   int
+	Bound bool // Idx is set and stays
 }
 
 // Present reports whether T exists on the cursor's current chunk/entity.

@@ -5,6 +5,7 @@ import (
 	"github.com/kjkrol/goke/v3/internal/comp"
 	"github.com/kjkrol/goke/v3/internal/ent"
 	"github.com/kjkrol/goke/v3/internal/orch"
+	"github.com/kjkrol/goke/v3/internal/persist"
 	"github.com/kjkrol/goke/v3/internal/reg"
 	"github.com/kjkrol/goke/v3/iter"
 )
@@ -82,4 +83,14 @@ type (
 	// Optional — not part of the System interface, so a system with no
 	// components of its own implements nothing extra. See [ProvidedComps].
 	CompProvider = reg.CompProvider
+
+	// FormatError is Load's refusal of a save of another format than this build's: the save's
+	// Version and the Supported one. A save written before saves carried their components'
+	// layouts is one.
+	FormatError = persist.FormatError
+
+	// LayoutError is Load's refusal of a save holding a component in another layout than its
+	// type has now: the Component, the first Field that differs by its path, and what the save
+	// (Saved) and the type (Now) hold there.
+	LayoutError = persist.LayoutError
 )

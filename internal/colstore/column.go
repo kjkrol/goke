@@ -10,6 +10,7 @@ import (
 type ColDef struct {
 	CompID   comp.ID
 	CompSize uintptr
+	Ptrs     *comp.Ptrs
 	Offset   uintptr // byte position of this column relative to the start of a chunk
 }
 

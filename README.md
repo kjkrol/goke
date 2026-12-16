@@ -4,7 +4,7 @@
   <img src=".github/docs/img/logo.png" alt="GOKe Logo" width="300">
   <br>
   <a href="https://go.dev">
-    <img src="https://img.shields.io/badge/Go-1.27.0+-00ADD8?style=flat-square&logo=go" alt="Go Version">
+    <img src="https://img.shields.io/badge/Go-1.27.5+-00ADD8?style=flat-square&logo=go" alt="Go Version">
   </a>
   <a href="https://pkg.go.dev/github.com/kjkrol/goke/v3">
     <img src="https://img.shields.io/badge/GoDoc-Reference-007d9c?style=flat-square&logo=go" alt="GoDoc">
@@ -67,10 +67,20 @@ integration costs can outweigh the gains of a faster foreign implementation.
 <a id="installation"></a>
 # 📦 Installation
 
-GOKe requires **Go 1.27.0** or newer.
+GOKe requires **Go 1.27.5** or newer.
 
 ```bash
 go get github.com/kjkrol/goke/v3
+```
+
+Optionally, build with `GOEXPERIMENT=simd`: on amd64 with AVX2, an entity moved on its own then has
+its components of 32 bytes and more copied a vector at a time, with the same results (see
+[Performance](#performance)); `goke.SIMD()` reports whether it does. Without the flag, on another
+architecture or on a CPU without AVX2, goke copies plainly. The SIMD build is to become the default
+after Go 1.28, where `simd` needs no flag ([#64](https://github.com/kjkrol/goke/issues/64)).
+
+```bash
+GOEXPERIMENT=simd go build ./...
 ```
 
 <a id="features"></a>
@@ -79,21 +89,21 @@ go get github.com/kjkrol/goke/v3
 
 | Capability | How |
 |:---|:---|
-| **Zero-allocation hot paths** | Chunk-based SoA layout with direct pointer arithmetic — no GC pressure during iteration or component access |
+| **Zero-allocation hot paths** | Iterating and reading or writing components allocates nothing, so a running simulation gives the garbage collector no new work. Chunks are ordinary Go heap memory the GC knows about — not off-heap (see [Memory Model](#memory-model)) |
 | **Predictable iteration speed** | Linear SoA memory access — cache-friendly, branch-free inner loops; sub-nanosecond per entity at scale |
 | **Predictable iteration cost** | Per-entity overhead stays constant regardless of how much logic runs in the loop body |
 | **O(1) component lookup** | Entity-to-storage is a direct array index, not a hash map — constant time at any world size |
 | **Safe entity recycling** | 64-bit generational IDs detect stale references after deletion, preventing ABA bugs |
 | **Cache-friendly storage** | Contiguous SoA chunks; growth appends new chunks, removal uses swap-and-pop — no fragmentation |
 | **Batch entity creation** | `Factory` writes components directly into chunk-shaped batches — no per-entity allocation |
-| **Type-safe component API** | Fully generic — no reflection, no interface boxing, no runtime type assertions |
+| **Type-safe component API** | Fully generic — reading and writing components involves no reflection, no interface boxing, no runtime type assertions. Reflection stays off that path: it describes a component type on first use, allocates storage and drives persistence |
 | **Built-in scheduler** | Declarative `Plan` wires systems into an execution graph — a full ECS runtime, not just a component store |
 | **Command Buffer** | Structural changes during iteration are queued and flushed at explicit `Sync()` points — enables safe `RunParallel` |
 | **Read-only components** | `CompRO[T]`/`OptCompRO[T]` track a column a query only reads — values come out as copies (`SliceRO[T].At`, `Get`); `RunParallel` panics if one of its systems writes a component another reads or writes through its queries |
 | **Bulk operations** | `Editor`/`ValueEditor`/`Remover`, staged via `Query.BeginMigrate`/`Add`/`Commit`, batch add/remove-component and remove-entity changes for entities matched by a `Query` — one block memory copy per contiguous run instead of a move per entity |
 | **Query forks** | `Query.Fork` is another walk over what a query matches, with a cursor of its own over the same baked tables: queries walk and seek on several goroutines at once, as long as none writes a component another reads or writes |
 | **Single-entity operations** | `CmdBuf.AddOne`/`RemoveOne`/`RemoveCompOne` edit or remove one entity reached without iterating a `Query` (an external event, a saved id) — the complement to bulk operations, not a substitute for them inside a `Query` loop |
-| **World persistence** | Save the whole world's state to a file and restore it exactly: every registered component type, the archetypes entities are grouped into, and each entity's own identity. |
+| **World persistence** | Save the whole world's state to a file and restore it exactly: every registered component type, the archetypes entities are grouped into, and each entity's own identity. A save carries each component type's field layout: one whose layout differs from the type's now is refused by the component's and the field's name (`LayoutError`), never loaded wrong, and a save of another format is refused too (`FormatError`) |
 | **Module composition** | Package a coherent set of components and systems as one self-contained `Module` — a game wires it up without knowing its internals, and can plug it into its own one-time `Setup` (world seeding) or per-tick `Plan` (simulation) |
 
 > 💡 **See the Performance & Scalability section below for benchmark results validated from 2¹⁰ to 2²⁰ entities.**
@@ -117,15 +127,19 @@ Benchmarked at a population of **1,024** entities (**100,000** for `Remove Entit
 | **Throughput** | **Iteration (Query.All)** | **0.39 - 4.12 ns/ent** | **0** | Linear SoA (0-10 components) |
 | **Throughput** | **Iteration, read-only columns (CompRO)** | **1.59 ns/ent** (vs 1.48 via Comp) | **0** | Values copied out of the column (1 written + 2 read) |
 | **Subset Query** | **Pick (per-entity)** | **5.3 - 17.1 ns/ent** | **0** | Per-entity record lookup + pointer math |
-| **Direct Access** | **Seek (single entity)** | **4.0 - 17.9 ns/ent** | **0** | Index lookup, independent of include/exclude mask |
-| **Direct Access** | **SeekH (homogeneous, cached archetype)** | **2.1 - 15.7 ns/ent** | **0** | Skips generation/mask checks after a prior Seek |
+| **Direct Access** | **Seek (single entity)** | **3.8 - 17.7 ns/ent** | **0** | Index lookup, independent of include/exclude mask |
+| **Direct Access** | **SeekH (homogeneous, cached archetype)** | **2.5 - 14.6 ns/ent** | **0** | Inlined; finds live entities of the last Seek's archetype |
 | **Structural** | **Batch Create** | **8.0 - 18.8 ns/ent** | 0-1 | Factory-based chunk writes |
-| **Structural** | **Add Component** | **5.9 - 18.7 ns/ent** | 0 (grows past N=8) | Archetype migration (1 → 1+N components) |
-| **Structural** | **Add Tag** | **5.6 - 12.9 ns/ent** | **0** | Archetype migration (zero-size component) |
-| **Structural** | **Remove Component** | **14.1 - 19.4 ns/ent** | 0 (grows at N=1) | Archetype migration (10 → 10-N components) |
-| **Structural** | **Add Component + Value (ValueEditor)** | **6.2 - 43.7 ns/ent** | **0** | Archetype migration + per-entity value write |
-| **Structural** | **Bulk Remove (Remover)** | **14.4 - 86.2 ns/ent** | **0** | `CmdBuf`-batched migration, one `Sync` per chunk |
-| **Structural** | **Remove Entity** | **101.7 ns/op** (population 100,000) | **0** | Swap-and-pop + index recycling |
+| **Structural** | **Add Component** | **5.3 - 27.9 ns/ent** | 0 (grows past N=8) | Archetype migration (1 → 1+N components) |
+| **Structural** | **Add Tag** | **5.3 - 5.5 ns/ent** | **0** | Archetype migration (zero-size component) |
+| **Structural** | **Remove Component** | **21.1 - 30.1 ns/ent** | 0 (grows at N=1) | Archetype migration (10 → 10-N components) |
+| **Structural** | **Add Component + Value (ValueEditor)** | **5.3 - 37.5 ns/ent** | **0** | Archetype migration + per-entity value write |
+| **Structural** | **Bulk Remove (Remover)** | **20.1 - 70.0 ns/ent** | **0** | `CmdBuf`-batched migration, one `Sync` per chunk |
+| **Structural** | **Remove Entity** | **99.8 ns/op** (population 100,000) | **0** | Swap-and-pop + index recycling |
+
+Built with `GOEXPERIMENT=simd` on a CPU with AVX2, removing or migrating scattered entities of 256 B
+to 2 KB takes 2–9% less; small components and entities in contiguous runs measure alike
+in both builds ([numbers](./BENCHMARKS.md#wide-entities-and-the-simd-build)).
 
 > **Deep Dive**: For the full per-component-count breakdown, methodology, and reproduction instructions, see [**BENCHMARKS.md**](./BENCHMARKS.md).
 
@@ -135,6 +149,8 @@ Run the benchmark suite on your own hardware:
 
 ```bash
 make bench
+make bench-simd   # the same, built with GOEXPERIMENT=simd
+make test-simd    # every test, built with GOEXPERIMENT=simd
 ```
 
 # Real-World Example
@@ -186,9 +202,10 @@ func main() {
 	// Initialize the ECS world.
 	ecs := goke.New()
 
-	// Comp[T] gives typed read/write access to a component. The same
-	// instance can be reused across factory, editor and query — pass &comp
-	// directly, no wrapping.
+	// Comp[T] gives typed read/write access to a component: pass &comp
+	// directly, no wrapping. One may serve a factory, an editor and queries
+	// as long as it stands at the same position in each; at another one,
+	// building panics, so declare a second Comp[T].
 	var pos goke.Comp[Pos]
 	var vel goke.Comp[Vel]
 	var acc goke.Comp[Acc]
@@ -285,7 +302,7 @@ GOKe is an archetype-based ECS built around data-oriented design principles. The
 | [`internal/bulk`](internal/bulk/doc.go) | Bulk-operation contract — `ChunkSnapshot` (point-in-time chunk address, guarded by the source table's structural version) and the `Migrator`/`ValueMigrator` interfaces; the shared vocabulary of chunk-level batch commands |
 | [`internal/ent`](internal/ent/doc.go) | Entity lifecycle — delegates ID allocation and address tracking to `addr.Book`, manages batch entity creation via `Factory`, and bulk archetype migration via `Editor` (add/remove component spec), `Remover` (bulk unlink), and `ValueEditor` (add one component and write a caller-supplied per-entity value into it) |
 | [`internal/query`](internal/query/doc.go) | Query layer: `Matcher` bakes the archetypes a query matches into precomputed per-column offsets and a `Walker` walks them with a cursor of its own: zero-allocation bulk iteration (`All`), per-entity subset iteration (`Pick`), and O(1) single-entity access (`Seek`); `Query.Fork` is another Walker over the same Matcher |
-| [`internal/persist`](internal/persist/doc.go) | World snapshot encoding — `Save`/`Load` a gzip-wrapped file format covering component definitions, archetype layout, entity data, and the entity ID pool state |
+| [`internal/persist`](internal/persist/doc.go) | World snapshot encoding — `Save`/`Load` a gzip-wrapped file format covering component definitions with each type's field layout, archetype layout, entity data, and the entity ID pool state; `Load` refuses a component whose layout differs from its type's |
 | [`internal/orch`](internal/orch/doc.go) | Plan-based task orchestrator: sequential/parallel execution — `RunParallel` refusing systems whose component access conflicts — and deferred mutations via command buffers |
 | [`internal/reg`](internal/reg/doc.go) | Top-level world registry — wires together all subsystems and exposes the unified API for entity and component management |
 | [`goke`](doc.go) (public) | The package you import. `ECS` wires `reg.Registry` + `orch.Scheduler`; `Comp[T]` gives typed access to a component, `CompRO[T]` read-only access. Construction is gated through systems: `SysInit` (available in a `System`'s `Init`, or via `ecs.Setup` for one-off world seeding) is the only way to get a `Query` or `Factory`; `Editor`/`ValueEditor` are then built from that `Query`. `System`/`SystemFn`/`CmdBuf` round out the scheduling API |
@@ -299,6 +316,17 @@ Current development focus and planned improvements:
 > **Live Feature Tracker**
 > We manage our long-term goals through GitHub Issues. View all planned core engine expansions and functional capabilities here:
 > [**Explore all Pending Features ↗**](https://github.com/kjkrol/goke/issues?q=state%3Aopen%20label%3Afeature)
+
+<a id="memory-model"></a>
+# Memory Model
+
+"Zero-allocation" describes what the hot paths do, not where the memory lives.
+
+* **Chunks are ordinary Go heap memory.** No off-heap allocation, no `mmap`, no CGO. Memory is allocated when a chunk is created, not while iterating.
+* **The GC sees every pointer stored in a chunk.** An archetype whose components are all pointer-free is allocated as a plain byte block, which the GC never scans. An archetype with a component that holds a pointer (a `string`, a `time.Time`) is allocated through a Go type generated for its layout, so the GC has its exact pointer bitmap. When an entity moves or goes, such components are copied and cleared through the GC's write barriers.
+* **Component access stays inside one allocation.** A component's address is `unsafe.Add` from the chunk's base, with no `uintptr` round trip. The test suite runs with `-race`, which enables `checkptr`.
+* **Component types are checked on first use.** A component may be built, recursively, from bools, numeric types, strings, structs with exported fields and fixed-size arrays. Pointers, `uintptr`, slices, maps, interfaces, channels, funcs and unexported fields panic with the offending field's path. A type implementing both `encoding.BinaryMarshaler` and `encoding.BinaryUnmarshaler` is accepted as opaque, whatever it holds — the rule exists so that every component can be saved.
+* **A pointer-backed field costs a jump.** A string's bytes live outside the chunk, so reading them leaves the contiguous column. GOKe logs this once per component type; keep such fields out of components iterated in hot loops.
 
 # When NOT to Use GOKe
 GOKe is optimized for large-scale, data-oriented workloads. It may not be the best fit for every project.

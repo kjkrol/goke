@@ -1,6 +1,7 @@
 package comp
 
 import (
+	"fmt"
 	"reflect"
 
 	"github.com/kjkrol/goke/v3/iter"
@@ -16,21 +17,20 @@ func Include[T any]() AccessOpt {
 	}
 }
 
-// Track registers T as a tracked data column and sets col.Idx to its position;
-// reusable across views as long as T keeps the same track position.
+// Track registers T as a tracked data column and binds col to its position.
 func Track[T any](col *iter.ArrayRef[T]) AccessOpt {
-	return func(s *AccessSpec, mi *DefIndex) error {
-		col.Idx = len(s.CompInfos)
-		compDef := mi.Intern(reflect.TypeFor[T]())
-		return s.Comp(compDef)
-	}
+	return TrackOf(reflect.TypeFor[T](), &col.Idx, &col.Bound)
 }
 
-// TrackOf is Track for a component known by its type: idx gets its track position.
-func TrackOf(t reflect.Type, idx *int) AccessOpt {
+// TrackOf is Track for a component known by its type: idx gets its track position, once bound
+// only the same one.
+func TrackOf(t reflect.Type, idx *int, bound *bool) AccessOpt {
 	return func(s *AccessSpec, mi *DefIndex) error {
-		*idx = len(s.CompInfos)
-		return s.Comp(mi.Intern(t))
+		at := len(s.CompInfos)
+		if err := s.Comp(mi.Intern(t)); err != nil {
+			return err
+		}
+		return bind(t, idx, bound, at)
 	}
 }
 
@@ -51,17 +51,27 @@ func Exclude[T any]() AccessOpt {
 
 // Optional registers T as a tracked column that never gates a match — works for a zero-size tag T too, tracked via the archetype mask instead of a column.
 func Optional[T any](col *iter.OptArrayRef[T]) AccessOpt {
+	return OptionalOf(reflect.TypeFor[T](), &col.Idx, &col.Bound)
+}
+
+// OptionalOf is Optional for a component known by its type: idx gets its optional position, once
+// bound only the same one.
+func OptionalOf(t reflect.Type, idx *int, bound *bool) AccessOpt {
 	return func(s *AccessSpec, mi *DefIndex) error {
-		col.Idx = len(s.OptCompInfos)
-		compDef := mi.Intern(reflect.TypeFor[T]())
-		return s.OptComp(compDef)
+		at := len(s.OptCompInfos)
+		if err := s.OptComp(mi.Intern(t)); err != nil {
+			return err
+		}
+		return bind(t, idx, bound, at)
 	}
 }
 
-// OptionalOf is Optional for a component known by its type: idx gets its optional position.
-func OptionalOf(t reflect.Type, idx *int) AccessOpt {
-	return func(s *AccessSpec, mi *DefIndex) error {
-		*idx = len(s.OptCompInfos)
-		return s.OptComp(mi.Intern(t))
+// bind sets a column's position. A column holds one, so binding it at another would make what it
+// was bound to first read, and write, another component's values through it.
+func bind(t reflect.Type, idx *int, bound *bool, at int) error {
+	if *bound && *idx != at {
+		return fmt.Errorf("the column of %s is already bound at position %d and cannot be at %d here: declare another column", t, *idx, at)
 	}
+	*idx, *bound = at, true
+	return nil
 }

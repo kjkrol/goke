@@ -24,6 +24,7 @@ type bufferedCmd struct {
 	entityID uid.UID64
 	compID   comp.ID
 	size     uintptr
+	ptrs     *comp.Ptrs
 	dataPtr  unsafe.Pointer
 }
 
@@ -143,6 +144,7 @@ func (cb *CmdBuf) stage(entityID uid.UID64, compID comp.ID, def comp.Def) unsafe
 		entityID: entityID,
 		compID:   compID,
 		size:     def.Size,
+		ptrs:     def.Ptrs,
 		dataPtr:  ptr,
 	})
 	return ptr
@@ -232,7 +234,7 @@ func (cb *CmdBuf) CommitReserved(op bulk.Migrator, snap bulk.ChunkSnapshot, ids 
 // reserving n*elemSize bytes (aligned to align) in the page pool for the
 // caller to fill with per-id values for op's added component — the
 // returned pointer is uninitialized, written into by the caller, and read
-// back at Sync when op.MigrateWithValue runs.
+// back at Sync when op.MigrateWithValue ptrs.
 func (cb *CmdBuf) AddCompValue(op bulk.ValueMigrator, snap bulk.ChunkSnapshot, ids []uid.UID64, elemSize, align uintptr, elemType reflect.Type, scan bool) unsafe.Pointer {
 	n := len(ids)
 	if n == 0 {

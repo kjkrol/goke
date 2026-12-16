@@ -16,7 +16,9 @@ import (
 
 // Load reads a snapshot written by Save, registering components via comps
 // (see [CompRequest]) and repopulating catalog/book with its archetypes and
-// entities.
+// entities. A save of another format ([FormatError]) or holding a component
+// in another layout than its type's ([LayoutError]) is refused with nothing
+// registered.
 func Load(r io.Reader, defIndex *comp.DefIndex, book *addr.Book, catalog *arch.Catalog, comps []CompRequest) error {
 	gr, err := gzip.NewReader(r)
 	if err != nil {
@@ -101,9 +103,11 @@ func loadFrom(r io.Reader, defIndex *comp.DefIndex, book *addr.Book, catalog *ar
 }
 
 // registerComponents matches comps to headers by Name (not position — the
-// header order, driven by the file, dictates registration order) and calls
-// Register for each. Requests matching no header are registered afterward,
-// for forward compatibility with a save made before that type existed.
+// header order, driven by the file, dictates registration order), checks
+// every matched type's layout against its header's, and only then calls
+// Register for each, so a refused save registers nothing. Requests matching
+// no header are registered afterward, for forward compatibility with a save
+// made before that type existed.
 func registerComponents(headers []compHeader, comps []CompRequest) error {
 	byName := make(map[string]CompRequest, len(comps))
 	for _, c := range comps {
@@ -113,14 +117,22 @@ func registerComponents(headers []compHeader, comps []CompRequest) error {
 		byName[c.Name] = c
 	}
 
-	matched := make(map[string]bool, len(headers))
-	for _, h := range headers {
+	reqs := make([]CompRequest, len(headers))
+	for i, h := range headers {
 		req, ok := byName[h.Name]
 		if !ok {
 			return fmt.Errorf("persist: save file needs component %q, but no matching LoadComp was provided", h.Name)
 		}
+		if err := h.Layout.against(h.Name, layoutOf(req.Type)); err != nil {
+			return err
+		}
+		reqs[i] = req
+	}
+
+	matched := make(map[string]bool, len(headers))
+	for i, h := range headers {
 		size := h.Size
-		if err := req.Register(&size); err != nil {
+		if err := reqs[i].Register(&size); err != nil {
 			return err
 		}
 		matched[h.Name] = true

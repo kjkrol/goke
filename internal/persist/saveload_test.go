@@ -39,6 +39,7 @@ func req[T any](di *comp.DefIndex) persist.CompRequest {
 	t := reflect.TypeFor[T]()
 	return persist.CompRequest{
 		Name: t.String(),
+		Type: t,
 		Register: func(wantSize *uint32) error {
 			if wantSize != nil && uint32(t.Size()) != *wantSize {
 				return fmt.Errorf("size mismatch for %s: file has %d, current type has %d", t, *wantSize, t.Size())
@@ -374,6 +375,7 @@ func TestSaveLoad_CorruptedByte_ReturnsError(t *testing.T) {
 func reqType(di *comp.DefIndex, t reflect.Type) persist.CompRequest {
 	return persist.CompRequest{
 		Name: t.String(),
+		Type: t,
 		Register: func(wantSize *uint32) error {
 			if wantSize != nil && uint32(t.Size()) != *wantSize {
 				return fmt.Errorf("size mismatch for %s: file has %d, current type has %d", t, *wantSize, t.Size())
@@ -450,5 +452,43 @@ func TestSaveLoad_RoundTrip_ComponentIDsPastAByte(t *testing.T) {
 				t.Errorf("entity %d, type %d: value %d after Load, want %d", e, id, got, value(e, int(id)))
 			}
 		}
+	}
+}
+
+// A component with one of the two codec methods alone is saved and loaded by its fields, as the
+// registration checked them.
+func TestSaveLoad_RoundTrip_OneCodecMethodAlone(t *testing.T) {
+	var di comp.DefIndex
+	di.Init()
+	m := newTestManager()
+	var marshals iter.ArrayRef[marshalsOnly]
+	var unmarshals iter.ArrayRef[unmarshalsOnly]
+	var spec comp.AccessSpec
+	spec.Init(&di, comp.Track(&marshals), comp.Track(&unmarshals))
+	factory := m.CreateFactory(spec)
+	factory.Create(1)
+	factory.Next()
+	id := factory.IDs[0]
+	marshals.Slice(&factory.Cursor)[0] = marshalsOnly{V: 11}
+	unmarshals.Slice(&factory.Cursor)[0] = unmarshalsOnly{V: 12}
+
+	var buf bytes.Buffer
+	if err := persist.Save(&buf, &di, &m.AddressBook, &m.ArchCatalog); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	var di2 comp.DefIndex
+	di2.Init()
+	m2 := newTestManager()
+	comps := []persist.CompRequest{req[marshalsOnly](&di2), req[unmarshalsOnly](&di2)}
+	if err := persist.Load(&buf, &di2, &m2.AddressBook, &m2.ArchCatalog, comps); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	mDef, _ := di2.ByType(reflect.TypeFor[marshalsOnly]())
+	uDef, _ := di2.ByType(reflect.TypeFor[unmarshalsOnly]())
+	if got, _ := componentAt[marshalsOnly](m2, id, mDef.ID); got != (marshalsOnly{V: 11}) {
+		t.Errorf("marshalsOnly after Load: %+v", got)
+	}
+	if got, _ := componentAt[unmarshalsOnly](m2, id, uDef.ID); got != (unmarshalsOnly{V: 12}) {
+		t.Errorf("unmarshalsOnly after Load: %+v", got)
 	}
 }

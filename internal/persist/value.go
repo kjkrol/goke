@@ -8,12 +8,15 @@ import (
 	"math"
 	"reflect"
 	"unsafe"
+
+	"github.com/kjkrol/goke/v3/internal/comp"
 )
 
 // EncodeValue writes the value of type t located at ptr to w, following the
 // same field-by-field rule comp.ValidateEncodable enforces at RegComp: a
-// type implementing encoding.BinaryMarshaler is written as a length-prefixed
-// opaque blob (checked first, at every level); a string is written as a
+// type implementing both encoding.BinaryMarshaler and
+// encoding.BinaryUnmarshaler is written as a length-prefixed opaque blob
+// (checked first, at every level); a string is written as a
 // length-prefixed UTF-8 blob; a struct or fixed-size array is written
 // field-by-field / element-by-element; a bool or numeric kind is written
 // directly. t is assumed already validated — anything else panics.
@@ -211,20 +214,20 @@ func decodeValue(r io.Reader, v reflect.Value) error {
 	}
 }
 
+// asBinaryMarshaler and asBinaryUnmarshaler take v as one opaque value by the registration's
+// rule alone: a type with only one of the two methods is saved and loaded by its fields.
 func asBinaryMarshaler(v reflect.Value) (encoding.BinaryMarshaler, bool) {
-	if !v.CanAddr() {
+	if !v.CanAddr() || !comp.ImplementsBinaryCodec(v.Type()) {
 		return nil, false
 	}
-	m, ok := v.Addr().Interface().(encoding.BinaryMarshaler)
-	return m, ok
+	return v.Addr().Interface().(encoding.BinaryMarshaler), true
 }
 
 func asBinaryUnmarshaler(v reflect.Value) (encoding.BinaryUnmarshaler, bool) {
-	if !v.CanAddr() {
+	if !v.CanAddr() || !comp.ImplementsBinaryCodec(v.Type()) {
 		return nil, false
 	}
-	u, ok := v.Addr().Interface().(encoding.BinaryUnmarshaler)
-	return u, ok
+	return v.Addr().Interface().(encoding.BinaryUnmarshaler), true
 }
 
 // writeBytes writes a uint32 length prefix followed by data.

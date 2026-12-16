@@ -13,7 +13,28 @@ import (
 const Magic = "GKSV"
 
 // FormatVersion is the current save-file format version.
-const FormatVersion uint32 = 1
+const FormatVersion uint32 = 2
+
+// firstLayoutFormat is the first format whose component directory carries the layouts.
+const firstLayoutFormat uint32 = 2
+
+// FormatError refuses a save of another format than the one this build writes and reads.
+type FormatError struct {
+	Version   uint32 // the save's format
+	Supported uint32 // this build's format
+}
+
+func (e *FormatError) Error() string {
+	if e.Version < firstLayoutFormat {
+		return fmt.Sprintf(
+			"goke: Load: the save is of format %d, written before saves carried their "+
+				"components' layouts: it cannot be checked against the component types now "+
+				"and is refused (this build reads format %d)",
+			e.Version, e.Supported)
+	}
+	return fmt.Sprintf("goke: Load: the save is of format %d, this build reads format %d",
+		e.Version, e.Supported)
+}
 
 func writeHeader(w io.Writer) error {
 	if _, err := io.WriteString(w, Magic); err != nil {
@@ -35,17 +56,19 @@ func readHeader(r io.Reader) error {
 		return fmt.Errorf("persist: reading format version: %w", err)
 	}
 	if version != FormatVersion {
-		return fmt.Errorf("persist: unsupported save file version %d (this build supports %d)", version, FormatVersion)
+		return &FormatError{Version: version, Supported: FormatVersion}
 	}
 	return nil
 }
 
 // compHeader is one entry in the save file's component directory: the
-// recorded Go type name and layout, in comp.ID order.
+// recorded Go type name, size, alignment and the leaves its values are
+// written as, in comp.ID order.
 type compHeader struct {
-	Name  string
-	Size  uint32
-	Align uint32
+	Name   string
+	Size   uint32
+	Align  uint32
+	Layout layout
 }
 
 func writeComponentHeader(w io.Writer, h compHeader) error {
@@ -55,7 +78,10 @@ func writeComponentHeader(w io.Writer, h compHeader) error {
 	if err := writeUint32(w, h.Size); err != nil {
 		return err
 	}
-	return writeUint32(w, h.Align)
+	if err := writeUint32(w, h.Align); err != nil {
+		return err
+	}
+	return writeLayout(w, h.Layout)
 }
 
 func readComponentHeader(r io.Reader) (compHeader, error) {
@@ -71,7 +97,11 @@ func readComponentHeader(r io.Reader) (compHeader, error) {
 	if err != nil {
 		return compHeader{}, err
 	}
-	return compHeader{Name: string(name), Size: size, Align: align}, nil
+	l, err := readLayout(r)
+	if err != nil {
+		return compHeader{}, err
+	}
+	return compHeader{Name: string(name), Size: size, Align: align, Layout: l}, nil
 }
 
 // archHeader is one entry in the save file's archetype directory: its

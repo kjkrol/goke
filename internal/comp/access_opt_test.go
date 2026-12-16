@@ -102,7 +102,7 @@ func TestAccessOpt_TrackOf(t *testing.T) {
 	if err := comp.Track(&col1)(&s, &mi); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if err := comp.TrackOf(reflect.TypeFor[velocity](), &idx)(&s, &mi); err != nil {
+	if err := comp.TrackOf(reflect.TypeFor[velocity](), &idx, new(bool))(&s, &mi); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if idx != 1 {
@@ -123,7 +123,7 @@ func TestAccessOpt_OptionalOf(t *testing.T) {
 	if err := comp.Optional(&col1)(&s, &mi); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if err := comp.OptionalOf(reflect.TypeFor[velocity](), &idx)(&s, &mi); err != nil {
+	if err := comp.OptionalOf(reflect.TypeFor[velocity](), &idx, new(bool))(&s, &mi); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if idx != 1 {

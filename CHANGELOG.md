@@ -5,7 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-  ## [3.7.0]
+  ## [3.11.0]
+
+  ### Breaking Changes ⚠️
+  * **`RunParallel` checks what its systems do to components.** A system's access is what the
+  queries built in its Init track: `Comp`, `OptComp`, `Column` and `OptColumn` write, the
+  read-only ones read, Include/Exclude filters and values queued on a CmdBuf (they land at Sync)
+  neither. `RunParallel` panics, running none of them, if one writes a component another reads or
+  writes, naming the components.
+  A plan whose parallel systems share a component through `Comp` — even if they only read
+  it — now panics: declare the readers' columns with `CompRO`/`OptCompRO` (`NewColumnRO`,
+  `NewOptColumnRO`), or run the systems apart. The check is a pass over the systems' access masks
+  before they start; no other hot path changed.
 
   ### Added ✨
   * **Read-only components.** `CompRO[T]` and `OptCompRO[T]` track a column a query only reads,
@@ -15,16 +26,106 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   memory still handed out. Reading through `CompRO` costs ~7% over `Comp` in a tight All loop
   (`Matcher_All_Read`: 1.586 vs 1.480 ns/ent), 0 allocations on both.
 
+  ## [3.10.0]
+
   ### Changed
-  * **`RunParallel` checks what its systems do to components.** A system's access is what the
-  queries built in its Init track: `Comp`, `OptComp`, `Column` and `OptColumn` write, the
-  read-only ones read, Include/Exclude filters and values queued on a CmdBuf (they land at Sync)
-  neither. `RunParallel` panics, running none of them, if one writes a component another reads or
-  writes, naming the components.
-  ⚠️ A plan whose parallel systems share a component through `Comp` — even if they only read
-  it — now panics: declare the readers' columns with `CompRO`/`OptCompRO` (`NewColumnRO`,
-  `NewOptColumnRO`), or run the systems apart. The check is a pass over the systems' access masks
-  before they start; no other hot path changed.
+  * **`Query.SeekH` checks that the entity is alive.** It returns false for a removed one, as for
+  one of another archetype, and leaves the Cursor as it was; until now a removed entity was
+  undefined behavior. `q.SeekH(id) || q.Seek(id)` finds any entity. Over 1,024 entities it costs
+  0.3–0.7 ns more up to 2 components and up to 12% less from 3 on.
+  * **`Query.Seek` is faster**, most where consecutive entities are of different archetypes: over 8
+  mixed ones 6–15% less, over one 3–8%.
+  * **The entity index takes 16 bytes per entity**, down from 24.
+
+  ## [3.9.1]
+
+  ### Changed
+  * **`github.com/kjkrol/uid` v1.3.1**, which requires Go 1.27.5 and changes no code.
+
+  ## [3.9.0]
+
+  ### Breaking Changes ⚠️
+  * **Binding a column at a second position panics.** A `Comp`, `OptComp`, `Column` or `OptColumn`
+  holds one position among a query's, a factory's or an editor's columns. Given to another builder
+  at a different one, it silently took the new position, and what it was bound to first read, and
+  wrote, another component's values through it. Building now panics, naming the component and both
+  positions: declare another column there. At the same position it may be shared as before. A
+  column bound again only once its factory had finished worked, and panics now too.
+
+  ### Docs
+  * The README said a `Comp` can be reused across factory, editor and query, with no word of the
+  position.
+
+  ## [3.8.1]
+
+  ### Changed
+  * **Go 1.27.5 is the oldest version supported**, up from 1.27.0.
+
+  ## [3.8.0]
+
+  ### Added ✨
+  * **An optional SIMD build: `GOEXPERIMENT=simd`.** On amd64, on a CPU with AVX2, an entity
+  moved on its own has its components of 32 bytes and more copied a vector at a time, with the
+  same results. `goke.SIMD()` reports whether it does; `make test-simd`, `test-simd-emulated`,
+  `vet-simd`, `bench-simd` and `bench-save-simd` run that build. Over scattered
+  entities of 256 B to 2 KB, removal and migration take 2–9% less; elsewhere both builds measure
+  alike. The default build needs no flag.
+  * **Benchmarks of removal and migration** for entities of 256 B to 2 KB (`Benchmark_Wide_…`) and
+  of eight strings (`Benchmark_Strings_…`).
+
+  ### Changed
+  * **Compaction fills adjoining holes with one block copy per column** instead of an entity at a
+  time. Half of 1,024 entities of ten components, taken in order, are removed
+  in 30 ns each instead of 87 and migrated in 24 instead of 87; taken at random, in about 16%
+  less. Entities of 256 B to 2 KB gain 6–42% in order.
+  * **The order of the entities left after a partial removal or migration differs from 3.7.0's**:
+  the tail's entities that fill adjoining holes keep their order, where they came reversed. The
+  order was never promised.
+
+  ### Fixed 🐛
+  * **A component holding a string, or a type marshalling itself, could lose its value when its
+  entity moved while the GC was marking**: moves between archetypes, compaction, removal,
+  `ValueEditor` and `AddOne` copied and cleared such values as plain bytes, unseen by the GC,
+  which could then free what they point to: a crash (`found pointer to free object`) or another
+  value's bytes. They now go through write barriers, which moving an entity
+  of eight strings pays for with 8–62% more time. Components without pointers were never affected
+  and pay nothing.
+
+  ## [3.7.0]
+
+  ### Breaking Changes ⚠️
+  * **Breaking for saves: a file written by an earlier version is refused.** The save format is
+  version 2; a file of format 1 is refused with a `FormatError` saying it was written before
+  saves carried their components' layouts and cannot be checked. There is no migration.
+
+  ### Added ✨
+  * **A save carries each component type's field layout**, in its component directory: every
+  value the encoder writes, in its order, by its field's path and what is written there (nested
+  structs by their fields, blank fields left out, an array by its length, `int` and `uint` as
+  the 64 bits written, a type marshalling itself as one value named by its type). `Load` checks
+  every component the save holds against its type now before it reads any value and refuses one
+  whose layout differs: a field's type or width changed, a field added, removed, renamed or
+  moved, an array's length changed. A size check alone let a field widened inside the same size
+  (a `uint8` grown to `uint32` where padding was) read past its values, ending in `EOF` or in
+  wrong data without a word.
+  * **`LayoutError` and `FormatError`**, told apart with `errors.As`: a `LayoutError` names the
+  `Component`, the first `Field` that differs by its path, and what the save (`Saved`) and the
+  type (`Now`) hold there; a `FormatError` the save's `Version` and the `Supported` one. A save
+  refused for either leaves the ECS as it was, nothing registered.
+
+  ### Fixed 🐛
+  * **A type with only one of `MarshalBinary` and `UnmarshalBinary` is saved and loaded by its
+  fields**, as the registration checks it. The encoder took `MarshalBinary` alone and the
+  decoder `UnmarshalBinary` alone, so such a type was written as one opaque value and read back
+  field by field: wrong values or an `EOF`. A type with both is one opaque value as before.
+
+  ## [3.6.1]
+
+  ### Changed
+  * **`github.com/kjkrol/uid` v1.3.0.** uid's v1.2.0 was tagged by mistake from code older than
+  v0.2.1 and stays in the module proxy, so `go get -u` raised uid to a version without
+  `PeekNextIndex`, `State` and `Restore` and goke stopped compiling (kjkrol/uid#2). v1.3.0 is
+  v0.3.0's code and retracts v1.2.0.
 
   ## [3.6.0]
 

@@ -14,6 +14,10 @@ different, weaker machine — all numbers below reflect that:
 
 ## Scalability Validation
 
+The structural operations (`Editor`, `ValueEditor`, `Remover`, `Remove`) were measured for 3.8.0,
+medians of 3 runs at `-benchtime=2000x -cpu=1`; the other tables are from the versions they name or
+earlier.
+
 All operations below are benchmarked at a population of **1,024** entities, except `Remove`
 (100,000) and `Factory.Create` (accumulates to 1,024 across the run). A wider-population (2²⁰)
 sweep isn't currently run on this machine.
@@ -29,64 +33,64 @@ sweep isn't currently run on this machine.
 #### Add (`comp=1`, growing toward `comp=1+N`)
 | N added | subset=512 sorted ns/ent | subset=512 random ns/ent | subset=1,024 ns/ent |
 | :--- | ---: | ---: | ---: |
-| 1 | 14.31 | 36.08 | 5.943 |
-| 2 | 15.64 | 37.67 | 6.999 |
-| 3 | 16.15 | 40.65 | 7.052 |
-| 4 | 15.06 | 42.74 | 7.984 |
-| 5 | 26.99 | 78.35 | 12.94 |
-| 6 | 29.45 | 69.75 | 9.161 |
-| 7 | 21.29 | 64.49 | 8.204 |
-| 8 | 16.73 | 52.12 | 15.33 † |
-| 9 | 24.68 | 83.11 | 18.69 † |
-| 10 | 19.05 | 53.84 | 18.39 † |
+| 1 | 13.0 | 33.7 | 5.41 |
+| 2 | 12.1 | 34.8 | 5.27 |
+| 3 | 12.6 | 36.7 | 5.67 |
+| 4 | 12.6 | 36.1 | 5.51 |
+| 5 | 12.7 | 38.4 | 5.47 |
+| 6 | 12.7 | 38.8 | 5.65 |
+| 7 | 12.7 | 39.3 | 5.56 |
+| 8 | 12.5 | 39.1 | 26.9 † |
+| 9 | 12.8 | 40.8 | 27.5 † |
+| 10 | 12.5 | 41.4 | 27.9 † |
 
 † `subset=1,024` at N=8–10 allocates (65,541 B/op, 1 alloc/op) — the archetype's chunk pool has to grow past its pre-warmed size at that width; every other cell above is 0 allocs/op.
 
 #### Add Tags (`comp=1`, growing toward `comp=1+N` zero-size tags)
 | N tags | subset=512 sorted ns/ent | subset=512 random ns/ent | subset=1,024 ns/ent |
 | :--- | ---: | ---: | ---: |
-| 1 | 28.30 | 67.65 | 12.86 |
-| 2 | 28.79 | 53.01 | 7.801 |
-| 3 | 17.26 | 45.67 | 7.264 |
-| 4 | 17.77 | 44.24 | 8.722 |
-| 5 | 16.70 | 44.26 | 7.213 |
-| 6 | 24.02 | 69.73 | 7.957 |
-| 7 | 15.40 | 37.54 | 5.880 |
-| 8 | 14.05 | 36.84 | 5.821 |
-| 9 | 13.79 | 37.17 | 5.633 |
-| 10 | 13.95 | 35.71 | 6.380 |
+| 1 | 12.5 | 32.6 | 5.29 |
+| 2 | 12.5 | 32.9 | 5.42 |
+| 3 | 12.6 | 32.4 | 5.25 |
+| 4 | 13.2 | 34.2 | 5.27 |
+| 5 | 12.4 | 33.1 | 5.38 |
+| 6 | 12.7 | 32.1 | 5.48 |
+| 7 | 12.7 | 33.1 | 5.36 |
+| 8 | 12.7 | 33.2 | 5.48 |
+| 9 | 12.7 | 32.7 | 5.35 |
+| 10 | 12.5 | 33.0 | 5.31 |
 
 All cells above are 0 allocs/op — tags are zero-size, so a migration touching only tag bits never has to grow a chunk's byte columns.
 
 #### Del (`comp=10`, shrinking by N)
 | N removed | subset=512 sorted ns/ent | subset=512 random ns/ent | subset=1,024 ns/ent |
 | :--- | ---: | ---: | ---: |
-| 1 | 89.88 | 118.6 | 19.40 † |
-| 2 | 98.66 | 121.8 | 15.22 |
-| 3 | 89.78 | 109.9 | 14.95 |
-| 4 | 88.39 | 115.0 | 16.03 |
-| 5 | 88.00 | 108.4 | 16.04 |
-| 6 | 89.80 | 112.1 | 15.46 |
-| 7 | 94.51 | 106.7 | 14.66 |
-| 8 | 90.49 | 101.0 | 14.22 |
-| 9 | 86.60 | 90.35 | 14.11 |
-| 10 | 91.09 | 86.59 | 14.23 |
+| 1 | 24.9 | 101.9 | 30.1 † |
+| 2 | 24.0 | 95.7 | 23.2 |
+| 3 | 24.0 | 93.9 | 22.7 |
+| 4 | 24.0 | 90.9 | 22.7 |
+| 5 | 24.5 | 85.0 | 22.8 |
+| 6 | 23.0 | 83.5 | 21.1 |
+| 7 | 23.2 | 80.7 | 25.6 |
+| 8 | 23.8 | 78.7 | 26.1 |
+| 9 | 22.9 | 70.9 | 25.2 |
+| 10 | 23.2 | 70.4 | 24.3 |
 
 † `subset=1,024` at N=1 allocates (32,775 B/op, 1 alloc/op) — the shrunk-to archetype's chunk pool grows past its pre-warmed size; every other cell above is 0 allocs/op.
 
 #### Mix (combined add+remove in one migration, `comp=N+1 → comp=N+1`, swapping N components)
 | N swapped | comp (src=dst) | subset=512 sorted ns/ent | subset=512 random ns/ent | subset=1,024 ns/ent |
 | :--- | :--- | ---: | ---: | ---: |
-| 1 | 2 | 14.84 | 40.07 | 6.537 |
-| 2 | 3 | 14.36 | 44.92 | 6.809 |
-| 3 | 4 | 59.08 | 59.29 | 10.63 |
-| 4 | 5 | 59.60 | 66.87 | 10.94 |
-| 5 | 6 | 62.68 | 81.40 | 11.37 |
-| 6 | 7 | 72.20 | 80.03 | 9.811 |
-| 7 | 8 | 76.50 | 83.47 | 10.79 |
-| 8 | 9 | 83.31 | 83.44 | 14.09 |
-| 9 | 10 | 90.95 | 100.1 | 14.93 |
-| 10 | 11 | 98.17 | 98.59 | 13.54 |
+| 1 | 2 | 12.7 | 35.7 | 5.45 |
+| 2 | 3 | 13.4 | 41.3 | 6.10 |
+| 3 | 4 | 17.2 | 49.1 | 9.11 |
+| 4 | 5 | 17.3 | 55.1 | 8.95 |
+| 5 | 6 | 18.1 | 62.1 | 9.03 |
+| 6 | 7 | 18.7 | 64.3 | 9.03 |
+| 7 | 8 | 18.8 | 67.1 | 9.50 |
+| 8 | 9 | 22.0 | 71.0 | 21.5 |
+| 9 | 10 | 23.0 | 82.3 | 22.7 |
+| 10 | 11 | 23.1 | 79.1 | 20.3 |
 
 All cells above are 0 allocs/op.
 
@@ -96,7 +100,7 @@ All cells above are 0 allocs/op.
 
 | subset=512 sorted ns/ent | subset=512 random ns/ent | subset=1,024 ns/ent |
 | ---: | ---: | ---: |
-| 14.10 | 43.68 | 6.172 |
+| 11.9 | 37.5 | 5.30 |
 
 0 allocs/op across all three.
 
@@ -123,6 +127,10 @@ The four query tables below are 3.6.0's, medians of 5 runs at `-benchtime=10000x
 with 3.5.0 on the same machine: against it `All` within the noise, `Pick` −6%, `Seek` −6%,
 `SeekH` −9% (medians over the component counts), as a query's walk now lives in the Query and
 `Seek` reads tables baked as archetypes come.
+
+`Seek` and `SeekH` are measured again for 3.10.0, the same way against 3.9.1: `Seek` −4%; `SeekH`,
+which now checks that the entity is alive, 0.3–0.7 ns dearer up to 2 components and up to 12% cheaper
+from 3 on. `Pick` is −1%.
 
 | Components | ns/ent |
 | :--- | ---: |
@@ -164,35 +172,35 @@ Branch-free, zero-allocation, linear in component count — 0 B/op and 0 allocs/
 
 | Components | sorted ns/ent | random ns/ent |
 | :--- | ---: | ---: |
-| 0 | 3.961 | 4.018 |
-| 1 | 6.098 | 6.385 |
-| 2 | 6.462 | 7.780 |
-| 3 | 8.434 | 9.646 |
-| 4 | 8.445 | 9.985 |
-| 5 | 10.11 | 11.47 |
-| 6 | 10.59 | 12.80 |
-| 7 | 12.02 | 14.03 |
-| 8 | 12.52 | 15.46 |
-| 9 | 14.82 | 17.86 |
-| 10 | 14.74 | 17.67 |
+| 0 | 3.827 | 4.019 |
+| 1 | 5.802 | 6.018 |
+| 2 | 6.503 | 6.938 |
+| 3 | 8.794 | 9.473 |
+| 4 | 8.614 | 9.445 |
+| 5 | 10.16 | 11.69 |
+| 6 | 10.90 | 12.27 |
+| 7 | 12.63 | 14.18 |
+| 8 | 12.89 | 14.93 |
+| 9 | 15.38 | 17.74 |
+| 10 | 14.85 | 16.92 |
 
 ### Query.SeekH (homogeneous seek fast path, 512 of 1,024 entities)
 
-`SeekH` skips `Seek`'s generation check and archetype-change check, assuming the entity is alive and shares the archetype cached by a prior `Seek` call — the pattern for a batch of entities already known to belong to one archetype. Each iteration below seeds the cache with one `Seek`, then runs `SeekH` for the rest of the subset.
+`SeekH` finds an entity of the archetype cached by a prior `Seek` call, and no other — the pattern for a batch of entities already known to belong to one archetype. It checks that the entity is alive, as `Seek` does, and inlines into the caller, where `Seek` is a call. Each iteration below seeds the cache with one `Seek`, then runs `SeekH` for the rest of the subset.
 
 | Components | sorted ns/ent | random ns/ent |
 | :--- | ---: | ---: |
-| 0 | 2.098 | 2.095 |
-| 1 | 3.378 | 3.776 |
-| 2 | 3.644 | 4.461 |
-| 3 | 6.275 | 7.108 |
-| 4 | 6.727 | 8.026 |
-| 5 | 8.187 | 9.963 |
-| 6 | 8.213 | 9.807 |
-| 7 | 9.388 | 11.91 |
-| 8 | 10.76 | 13.46 |
-| 9 | 12.01 | 14.91 |
-| 10 | 12.62 | 15.72 |
+| 0 | 2.477 | 2.493 |
+| 1 | 4.116 | 4.153 |
+| 2 | 4.498 | 4.836 |
+| 3 | 6.199 | 7.167 |
+| 4 | 6.365 | 7.418 |
+| 5 | 7.820 | 8.964 |
+| 6 | 7.948 | 9.293 |
+| 7 | 9.701 | 11.41 |
+| 8 | 10.10 | 11.99 |
+| 9 | 12.14 | 14.03 |
+| 10 | 12.10 | 14.55 |
 
 ### Query.Optional vs. two Include/Exclude queries
 
@@ -260,7 +268,7 @@ which then collects less often; with `GOGC=off` 3.3.0 and 3.2.4 measure alike.
 
 | Operation | ns/op | B/op | Technical Mechanism |
 | :--- | ---: | ---: | :--- |
-| **Remove** (population 100,000) | 101.7 | 0 | Swap-and-pop + index recycling |
+| **Remove** (population 100,000) | 99.8 | 0 | Swap-and-pop + index recycling |
 | **Stability (interleaved create/destroy under growth)** | 167.3 | 46 | Generation-based ID recycling under churn |
 
 ### Bulk Removal (`Remover.Remove`)
@@ -269,11 +277,53 @@ The `Remove` row above times `cb.RemoveOne`'s single-entity swap-and-pop at a fi
 
 | subset=512 sorted ns/ent | subset=512 random ns/ent | subset=1,024 ns/ent |
 | ---: | ---: | ---: |
-| 86.18 | 82.16 | 14.35 |
+| 30.4 | 70.0 | 20.1 |
+
+### Wide entities, and the SIMD build
+
+Entities of eight equal components, half of 1,024 removed or migrated (`bench/wide_test.go`);
+ns/ent, medians of 5 runs at `-benchtime=2000x -cpu=1`, the three builds interleaved on the
+i5-8265U. `sorted` leaves adjoining holes, filled a block per column since 3.8.0; `random` leaves
+scattered ones, filled an entity at a time, which is the copy `GOEXPERIMENT=simd` widens.
+
+| Operation | Entity | Holes | 3.7.0 | 3.8.0 | 3.8.0, `GOEXPERIMENT=simd` |
+| :--- | ---: | :--- | ---: | ---: | ---: |
+| `Remover` | 256 B | sorted | 113.5 | 65.3 | 65.1 |
+| `Remover` | 256 B | random | 111.1 | 97.3 | 88.3 |
+| `Remover` | 512 B | sorted | 134.4 | 91.6 | 93.0 |
+| `Remover` | 512 B | random | 132.5 | 120.1 | 111.3 |
+| `Remover` | 1024 B | sorted | 181.2 | 146.5 | 147.7 |
+| `Remover` | 1024 B | random | 174.3 | 166.8 | 157.5 |
+| `Remover` | 2048 B | sorted | 387.2 | 362.4 | 361.2 |
+| `Remover` | 2048 B | random | 282.7 | 271.2 | 251.9 |
+| `Editor`, one of 8 removed | 256 B | sorted | 145.2 | 90.9 | 92.1 |
+| `Editor`, one of 8 removed | 256 B | random | 173.3 | 157.2 | 147.9 |
+| `Editor`, one of 8 removed | 512 B | sorted | 212.3 | 159.7 | 158.1 |
+| `Editor`, one of 8 removed | 512 B | random | 251.7 | 229.8 | 223.0 |
+| `Editor`, one of 8 removed | 1024 B | sorted | 323.5 | 277.3 | 278.7 |
+| `Editor`, one of 8 removed | 1024 B | random | 367.5 | 352.9 | 345.6 |
+| `Editor`, one of 8 removed | 2048 B | sorted | 688.0 | 636.7 | 641.5 |
+| `Editor`, one of 8 removed | 2048 B | random | 648.0 | 631.6 | 606.5 |
+
+Copies in blocks gain nothing from the flag: the runtime's `memmove` is vectorized already. Nor do
+components under 32 bytes, which the kernel leaves alone.
+
+### Components holding strings
+
+The same with eight `string` components. Since 3.8.0 they are copied and cleared through the GC's
+write barriers, without which the GC could free a value while its entity moved; components without
+pointers do not pay for it.
+
+| Operation | Holes | 3.7.0 (unsafe) | 3.8.0 |
+| :--- | :--- | ---: | ---: |
+| `Remover` | sorted | 106.0 | 114.1 |
+| `Remover` | random | 102.0 | 148.9 |
+| `Editor`, one of 8 removed | sorted | 108.3 | 136.3 |
+| `Editor`, one of 8 removed | random | 132.4 | 213.9 |
 
 ### Key Technical Takeaways
 * **Migration cost scales with archetype width, not edit size.** `Del` (from a 10-component archetype) is consistently more expensive than `Add` (from a 1-component anchor) for a comparable number of changed components — vacating the source row touches every column the source tracks, regardless of how many are being changed. See [`internal/ent/editor.go`](internal/ent/editor.go).
-* **Migrating the whole population (`subset=1,024`) is cheaper per entity than migrating half (`subset=512`).** A full-population pass never has to skip over surviving entities during compaction; a partial subset does, and `random` order compounds that with cache-unfriendly access.
+* **Migrating the whole population (`subset=1,024`) is cheaper per entity than migrating half (`subset=512`).** A full-population pass never has to skip over surviving entities during compaction; a partial subset does. Where the holes adjoin (`sorted`) the tail's entities fill them a block per column; scattered holes (`random`) are filled an entity at a time.
 * **Sorted vs random access:** `Pick`/`Seek`/`SeekH` show modest, consistent overhead for randomly-sampled entity order versus sequential — real, but the hot path stays dominated by direct record lookup and pointer arithmetic rather than access locality.
 * **Zero allocations on every query path.** `Query.All`/`Pick`/`Seek`/`SeekH` report 0 B/op and 0 allocs/op across every component count — including with `Optional[T]()` columns tracked, whether or not the matched archetype actually carries them.
 * **Read-only columns cost a few percent.** Reading through `CompRO` instead of `Comp` is ~7% slower in a tight All loop — the price of `RunParallel` knowing the column is only read.
@@ -292,6 +342,7 @@ These projects compares GOKe against other Go ECS implementations (Arche, Donbur
 ## How to benchmark
 ```bash
 go test -bench=. ./... -benchmem
+make bench-simd   # the suite built with GOEXPERIMENT=simd
 ```
 
 For `Factory_Create` specifically, the default time-based calibration (`-benchtime=1s`) picks a different iteration count on every run — and since that benchmark never frees what it allocates, its per-op cost actually depends on how many iterations were run. For comparable, reproducible numbers (e.g. across machines or commits), pin the iteration count explicitly and discard the first (cold-start) repeat:

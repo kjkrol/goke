@@ -220,3 +220,42 @@ func TestIndex_Upsert_Overwrite(t *testing.T) {
 		t.Errorf("expected overwritten entry, got %+v", entry)
 	}
 }
+
+func TestEntry_IsAtMost16Bytes(t *testing.T) {
+	if size := unsafe.Sizeof(Entry{}); size > 16 {
+		t.Errorf("Entry takes %d bytes", size)
+	}
+}
+
+func TestIndex_Lookup(t *testing.T) {
+	s := newIndex(8)
+	pool := newPool()
+	e := pool.Next()
+	s.Upsert(e, arch.ID(2), testPtr(1), colstore.Slot(3))
+	stale := e + 1<<uid.GenerationShift
+	beyond := uid.UID64(100)
+
+	want := Entry{ArchID: 2, ChunkPtr: testPtr(1), Slot: 3, Gen: s.entries[uint32(e)].Gen}
+	if got := s.Lookup(e); got == nil || *got != want {
+		t.Errorf("Lookup = %+v, want %+v", got, want)
+	}
+	if got := s.LookupIn(e, 2); got == nil || *got != want {
+		t.Errorf("LookupIn = %+v, want %+v", got, want)
+	}
+	if s.LookupIn(e, 1) != nil {
+		t.Error("LookupIn finds the entity in an archetype it is not in")
+	}
+	for _, id := range []uid.UID64{stale, beyond} {
+		if s.Lookup(id) != nil || s.LookupIn(id, 2) != nil {
+			t.Errorf("%v is found", id)
+		}
+	}
+
+	s.Clear(e)
+	if got := s.Lookup(e); got != nil && got.ArchID != arch.NullID {
+		t.Errorf("a cleared entity is found in archetype %d", got.ArchID)
+	}
+	if s.LookupIn(e, 2) != nil {
+		t.Error("LookupIn finds a cleared entity")
+	}
+}

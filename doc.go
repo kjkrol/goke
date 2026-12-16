@@ -100,6 +100,12 @@
 //     or as optionally-tracked columns declared via [OptComp][T] and the
 //     Optional builder method — readable when present, never required to match.
 //
+// # SIMD
+//
+// Built with GOEXPERIMENT=simd on amd64 and run on a CPU with AVX2, an entity moved on its own —
+// a hole filled among scattered ones — has its components of 32 bytes and more copied a vector at
+// a time. The results are the same; [SIMD] reports whether it does.
+//
 // # Internal Package Dependencies
 //
 // The internal packages form a strict acyclic dependency graph. Each layer

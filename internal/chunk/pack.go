@@ -6,7 +6,12 @@ import (
 )
 
 type Idx uint32
-type Slot uint32
+
+// Slot is the index of an entity slot within a chunk.
+type Slot uint16
+
+// a chunk of more than one entity is at most L1DataCacheSize, an entity at least its ID
+const _ Slot = L1DataCacheSize / 8
 
 type Pos struct {
 	Idx  Idx

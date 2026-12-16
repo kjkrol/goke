@@ -11,11 +11,11 @@ var (
 	binaryUnmarshalerType = reflect.TypeFor[encoding.BinaryUnmarshaler]()
 )
 
-// implementsBinaryCodec reports whether t implements both
+// ImplementsBinaryCodec reports whether t implements both
 // encoding.BinaryMarshaler and encoding.BinaryUnmarshaler, checked via *t so
-// value- and pointer-receiver methods both count (a pointer's method set is
-// a superset of its base type's).
-func implementsBinaryCodec(t reflect.Type) bool {
+// value- and pointer-receiver methods both count: the rule a component's
+// value is saved and loaded as one opaque value by.
+func ImplementsBinaryCodec(t reflect.Type) bool {
 	pt := reflect.PointerTo(t)
 	return pt.Implements(binaryMarshalerType) && pt.Implements(binaryUnmarshalerType)
 }
@@ -34,7 +34,7 @@ func promotedCodecHazard(t reflect.Type) (embeddedField string, hazard bool) {
 	}
 	for i := range t.NumField() {
 		f := t.Field(i)
-		if f.Anonymous && implementsBinaryCodec(f.Type) {
+		if f.Anonymous && ImplementsBinaryCodec(f.Type) {
 			return f.Name, true
 		}
 	}
@@ -64,7 +64,7 @@ func ValidateEncodable(t reflect.Type) error {
 }
 
 func validateEncodable(t reflect.Type, fieldPath string) error {
-	if implementsBinaryCodec(t) {
+	if ImplementsBinaryCodec(t) {
 		if embedded, hazard := promotedCodecHazard(t); hazard {
 			what := t.String()
 			if fieldPath != "" {
@@ -121,7 +121,7 @@ func OffChunkFields(t reflect.Type) []string {
 }
 
 func collectOffChunkFields(t reflect.Type, fieldPath string, out *[]string) {
-	if implementsBinaryCodec(t) {
+	if ImplementsBinaryCodec(t) {
 		*out = append(*out, displayPath(fieldPath))
 		return
 	}

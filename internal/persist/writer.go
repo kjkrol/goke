@@ -92,7 +92,12 @@ func writeComponentDirectory(w io.Writer, defIndex *comp.DefIndex) error {
 	}
 	for i := range count {
 		def := defIndex.ByID(comp.ID(i))
-		h := compHeader{Name: def.Type.String(), Size: uint32(def.Size), Align: uint32(def.Align)}
+		h := compHeader{
+			Name:   def.Type.String(),
+			Size:   uint32(def.Size),
+			Align:  uint32(def.Align),
+			Layout: layoutOf(def.Type),
+		}
 		if err := writeComponentHeader(w, h); err != nil {
 			return err
 		}

@@ -5,7 +5,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unsafe"
 
 	"github.com/kjkrol/goke/v3/internal/comp"
 )
@@ -149,7 +148,7 @@ func (s *Scheduler) applyBufferCmds(cb *CmdBuf) error {
 				return fmt.Errorf("failed to allocate ID for target %d: %w", target, err)
 			}
 			if ptr != nil {
-				copyMemory(ptr, cmd.dataPtr, cmd.size)
+				cmd.ptrs.Copy(ptr, cmd.dataPtr, 1, cmd.size)
 			}
 		case cmdRemoveComp:
 			s.mutator.RemoveComp(target, cmd.compID)
@@ -159,8 +158,4 @@ func (s *Scheduler) applyBufferCmds(cb *CmdBuf) error {
 	}
 	cb.reset()
 	return nil
-}
-
-func copyMemory(dst, src unsafe.Pointer, size uintptr) {
-	copy(unsafe.Slice((*byte)(dst), size), unsafe.Slice((*byte)(src), size))
 }
