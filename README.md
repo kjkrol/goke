@@ -159,11 +159,11 @@ on the GPU through WebGPU ([gogpu](https://github.com/gogpu/gogpu), pure Go).
 Its collision demo moves 10,485 boxes at a fixed 120 ticks per second. Every box collides with the others, bounces off
 and flashes red when hit.
 
-<p align="center">
+<div align="center">
   <video src="https://github.com/user-attachments/assets/fd6312ed-b063-4829-9c02-549bcf6d987f" width="512" autoplay loop muted playsinline></video>
   <br>
   <sub><strong>Stats:</strong> 10,485 colliding AABBs (a quarter of the window shown) | 120 TPS | 60 FPS | Intel i5-8265U, integrated UHD 620 graphics</sub>
-</p>
+</div>
 
 > Source code: [gram/examples/motion/collision](https://github.com/kjkrol/gram/tree/main/examples/motion/collision). Run it with
 > `make demo-motion-collision` in a clone of gram.
