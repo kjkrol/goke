@@ -8,11 +8,10 @@ import (
 type ID uint16
 
 const (
-	NullID = ID(0)
-	RootID = ID(1)
-	MaxID  = ID(4096)
-	// NoID equals no entity's archetype, where NullID equals a dead entity's.
-	NoID = ^ID(0)
+	NullID    = ID(0)
+	RootID    = ID(1)
+	MaxID     = ID(4096)
+	NoMatchID = ^ID(0)
 )
 
 type Archetype struct {

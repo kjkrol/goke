@@ -57,7 +57,7 @@ type Walker struct {
 // Init has w walk m, standing nowhere.
 func (w *Walker) Init(m *Matcher) {
 	*w = Walker{m: m, entityIndex: m.EntityIndex, archCatalog: m.archCatalog,
-		seekLastArchID: arch.NoID}
+		seekLastArchID: arch.NoMatchID}
 }
 
 // Matcher is what w walks.
@@ -71,7 +71,7 @@ func (w *Walker) All() *Walker {
 	w.mode = modeAll
 	w.tables = w.m.BakedTablesCatalog
 	w.allIter = allIter{chunkIdx: -1}
-	w.seekLastArchID = arch.NoID // the Cursor's offsets will be a chunk's: Seek bakes afresh
+	w.seekLastArchID = arch.NoMatchID // the Cursor's offsets will be a chunk's: Seek bakes afresh
 	if w.m.pace != nil {
 		w.now = w.m.pace.Step()
 	}
@@ -104,7 +104,7 @@ func (w *Walker) Pick(selected []uid.UID64) *Walker {
 	w.mode = modePick
 	w.tables = w.m.BakedTablesCatalog
 	w.filterIter = filterIter{selected: selected, lastArchID: arch.NullID}
-	w.seekLastArchID = arch.NoID
+	w.seekLastArchID = arch.NoMatchID
 	return w
 }
 
