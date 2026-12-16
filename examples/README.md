@@ -24,8 +24,7 @@
 * [**Persistence Demo**](./persistence-demo/main.go) – Saving and loading a world to/from a file:
   * `Pause`/`Save`/`Load`, with entity IDs preserved across the round trip.
 
-For a full graphics/physics integration example — real-time rendering via
-[Ebitengine](https://ebitengine.org/), spatial management via [aabbworld](https://github.com/kjkrol/aabbworld),
-collision detection and resolution — see the companion repository
-[**gram**](https://github.com/kjkrol/gram) (formerly gokebiten) and its
-[collision-demo](https://github.com/kjkrol/gram/tree/main/examples/collision-demo).
+For a full graphics/physics integration example — real-time rendering through WebGPU
+([gogpu](https://github.com/gogpu/gogpu)), spatial management via [aabbworld](https://github.com/kjkrol/aabbworld),
+collision detection and resolution — see the game engine [**gram**](https://github.com/kjkrol/gram) and its
+[collision demo](https://github.com/kjkrol/gram/tree/main/examples/motion/collision).
