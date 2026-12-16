@@ -75,8 +75,9 @@ go get github.com/kjkrol/goke/v3
 
 Optionally, build with `GOEXPERIMENT=simd`: on amd64 with AVX2, an entity moved on its own then has
 its components of 32 bytes and more copied a vector at a time, with the same results (see
-[Performance](#performance)); `goke.SIMD()` reports whether it does. The build without it needs
-nothing and is the default.
+[Performance](#performance)); `goke.SIMD()` reports whether it does. Without the flag, on another
+architecture or on a CPU without AVX2, goke copies plainly. The SIMD build is to become the default
+after Go 1.28, where `simd` needs no flag ([#64](https://github.com/kjkrol/goke/issues/64)).
 
 ```bash
 GOEXPERIMENT=simd go build ./...
