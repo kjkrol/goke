@@ -1,6 +1,6 @@
 module github.com/kjkrol/goke/v3
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/kjkrol/uid v1.3.0

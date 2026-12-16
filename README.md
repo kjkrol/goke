@@ -4,7 +4,7 @@
   <img src=".github/docs/img/logo.png" alt="GOKe Logo" width="300">
   <br>
   <a href="https://go.dev">
-    <img src="https://img.shields.io/badge/Go-1.27.0+-00ADD8?style=flat-square&logo=go" alt="Go Version">
+    <img src="https://img.shields.io/badge/Go-1.27.5+-00ADD8?style=flat-square&logo=go" alt="Go Version">
   </a>
   <a href="https://pkg.go.dev/github.com/kjkrol/goke/v3">
     <img src="https://img.shields.io/badge/GoDoc-Reference-007d9c?style=flat-square&logo=go" alt="GoDoc">
@@ -67,7 +67,7 @@ integration costs can outweigh the gains of a faster foreign implementation.
 <a id="installation"></a>
 # 📦 Installation
 
-GOKe requires **Go 1.27.0** or newer.
+GOKe requires **Go 1.27.5** or newer.
 
 ```bash
 go get github.com/kjkrol/goke/v3
