@@ -40,7 +40,7 @@ func resolveSlotRefs(
 				refs[i] = colstore.SlotRef{
 					Ptr:  snap.ChunkPtr,
 					Idx:  snap.ChunkIdx,
-					Slot: colstore.Slot(addrBook.Index.GetUnchecked(id).Slot),
+					Slot: addrBook.Index.GetUnchecked(id).Slot,
 				}
 			}
 		}
@@ -68,7 +68,7 @@ func resolveSlotRefs(
 			lastIdx = srcTable.ChunkIdxByPtr(lastPtr)
 		}
 		validIDsBuf[valid] = id
-		refs[valid] = colstore.SlotRef{Ptr: entry.ChunkPtr, Idx: lastIdx, Slot: colstore.Slot(entry.Slot)}
+		refs[valid] = colstore.SlotRef{Ptr: entry.ChunkPtr, Idx: lastIdx, Slot: entry.Slot}
 		if origIdx != nil {
 			origIdx[valid] = i
 		}

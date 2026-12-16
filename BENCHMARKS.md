@@ -129,7 +129,7 @@ with 3.5.0 on the same machine: against it `All` within the noise, `Pick` −6%,
 `Seek` reads tables baked as archetypes come.
 
 `Seek` and `SeekH` are measured again for 3.10.0, the same way against 3.9.1: `Seek` −4%; `SeekH`,
-which now checks that the entity is alive, 0.3–0.7 ns dearer up to 2 components and 1–13% cheaper
+which now checks that the entity is alive, 0.3–0.7 ns dearer up to 2 components and up to 12% cheaper
 from 3 on. `Pick` is −1%.
 
 | Components | ns/ent |
@@ -172,17 +172,17 @@ Branch-free, zero-allocation, linear in component count — 0 B/op and 0 allocs/
 
 | Components | sorted ns/ent | random ns/ent |
 | :--- | ---: | ---: |
-| 0 | 3.822 | 3.893 |
-| 1 | 5.776 | 6.069 |
-| 2 | 6.570 | 7.041 |
-| 3 | 8.648 | 9.459 |
-| 4 | 8.657 | 9.534 |
-| 5 | 10.28 | 11.55 |
-| 6 | 10.91 | 12.15 |
-| 7 | 12.25 | 14.17 |
-| 8 | 12.93 | 14.95 |
-| 9 | 17.11 | 17.93 |
-| 10 | 14.95 | 17.28 |
+| 0 | 3.827 | 4.019 |
+| 1 | 5.802 | 6.018 |
+| 2 | 6.503 | 6.938 |
+| 3 | 8.794 | 9.473 |
+| 4 | 8.614 | 9.445 |
+| 5 | 10.16 | 11.69 |
+| 6 | 10.90 | 12.27 |
+| 7 | 12.63 | 14.18 |
+| 8 | 12.89 | 14.93 |
+| 9 | 15.38 | 17.74 |
+| 10 | 14.85 | 16.92 |
 
 ### Query.SeekH (homogeneous seek fast path, 512 of 1,024 entities)
 
@@ -190,17 +190,17 @@ Branch-free, zero-allocation, linear in component count — 0 B/op and 0 allocs/
 
 | Components | sorted ns/ent | random ns/ent |
 | :--- | ---: | ---: |
-| 0 | 2.478 | 2.471 |
-| 1 | 4.043 | 4.249 |
-| 2 | 4.490 | 4.786 |
-| 3 | 6.098 | 7.313 |
-| 4 | 6.331 | 7.248 |
-| 5 | 7.868 | 8.969 |
-| 6 | 7.945 | 9.285 |
-| 7 | 9.736 | 11.66 |
-| 8 | 9.982 | 12.46 |
-| 9 | 12.03 | 14.21 |
-| 10 | 12.14 | 14.74 |
+| 0 | 2.477 | 2.493 |
+| 1 | 4.116 | 4.153 |
+| 2 | 4.498 | 4.836 |
+| 3 | 6.199 | 7.167 |
+| 4 | 6.365 | 7.418 |
+| 5 | 7.820 | 8.964 |
+| 6 | 7.948 | 9.293 |
+| 7 | 9.701 | 11.41 |
+| 8 | 10.10 | 11.99 |
+| 9 | 12.14 | 14.03 |
+| 10 | 12.10 | 14.55 |
 
 ### Query.Optional vs. two Include/Exclude queries
 

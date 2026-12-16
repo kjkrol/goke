@@ -9,7 +9,6 @@ import (
 	"github.com/kjkrol/uid"
 
 	"github.com/kjkrol/goke/v3/internal/bulk"
-	"github.com/kjkrol/goke/v3/internal/colstore"
 	"github.com/kjkrol/goke/v3/internal/comp"
 	"github.com/kjkrol/goke/v3/internal/ent"
 	"github.com/kjkrol/goke/v3/iter"
@@ -52,7 +51,7 @@ func readVel(m *ent.Manager, velDef comp.Def, id uid.UID64) mVelocity {
 		panic("readVel: entity not found")
 	}
 	tbl := &m.ArchCatalog.Archetypes[entry.ArchID].Table
-	ptr := tbl.ComponentAt(entry.ChunkPtr, colstore.Slot(entry.Slot), velDef.ID)
+	ptr := tbl.ComponentAt(entry.ChunkPtr, entry.Slot, velDef.ID)
 	if ptr == nil {
 		panic("readVel: entity's archetype has no velocity column")
 	}

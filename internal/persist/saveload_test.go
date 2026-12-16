@@ -8,7 +8,6 @@ import (
 
 	"github.com/kjkrol/uid"
 
-	"github.com/kjkrol/goke/v3/internal/colstore"
 	"github.com/kjkrol/goke/v3/internal/comp"
 	"github.com/kjkrol/goke/v3/internal/ent"
 	"github.com/kjkrol/goke/v3/internal/persist"
@@ -57,7 +56,7 @@ func componentAt[T any](m *ent.Manager, id uid.UID64, compID comp.ID) (T, bool) 
 		var zero T
 		return zero, false
 	}
-	ptr := m.ArchCatalog.Archetypes[entry.ArchID].Table.ComponentAt(entry.ChunkPtr, colstore.Slot(entry.Slot), compID)
+	ptr := m.ArchCatalog.Archetypes[entry.ArchID].Table.ComponentAt(entry.ChunkPtr, entry.Slot, compID)
 	return *(*T)(ptr), true
 }
 
@@ -416,7 +415,7 @@ func TestSaveLoad_RoundTrip_ComponentIDsPastAByte(t *testing.T) {
 		entry, _ := m.AddressBook.Get(entID)
 		table := &m.ArchCatalog.Archetypes[entry.ArchID].Table
 		for _, id := range used {
-			*(*byte)(table.ComponentAt(entry.ChunkPtr, colstore.Slot(entry.Slot), id)) = value(e, int(id))
+			*(*byte)(table.ComponentAt(entry.ChunkPtr, entry.Slot, id)) = value(e, int(id))
 		}
 	}
 
@@ -449,7 +448,7 @@ func TestSaveLoad_RoundTrip_ComponentIDsPastAByte(t *testing.T) {
 				t.Errorf("entity %d lost component type %d (%v)", e, id, kinds[id])
 				continue
 			}
-			if got := *(*byte)(archetype.Table.ComponentAt(entry.ChunkPtr, colstore.Slot(entry.Slot), id)); got != value(e, int(id)) {
+			if got := *(*byte)(archetype.Table.ComponentAt(entry.ChunkPtr, entry.Slot, id)); got != value(e, int(id)) {
 				t.Errorf("entity %d, type %d: value %d after Load, want %d", e, id, got, value(e, int(id)))
 			}
 		}

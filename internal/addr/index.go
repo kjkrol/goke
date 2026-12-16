@@ -74,7 +74,7 @@ func (s *Index) Upsert(entityID uid.UID64, archId arch.ID, ptr unsafe.Pointer, s
 	if uint(index) >= uint(len(s.entries)) {
 		s.grow(index + 1)
 	}
-	s.entries[index] = Entry{ArchID: archId, ChunkPtr: ptr, Slot: uint16(slot), Gen: gen}
+	s.entries[index] = Entry{ArchID: archId, ChunkPtr: ptr, Slot: slot, Gen: gen}
 }
 
 func (s *Index) Clear(entityID uid.UID64) {
@@ -95,7 +95,7 @@ func (s *Index) EnsureCap(minLen uint32) {
 
 func (s *Index) UpsertUnchecked(entityID uid.UID64, archId arch.ID, ptr unsafe.Pointer, slot colstore.Slot) {
 	index, gen := entityID.Unpack()
-	s.entries[index] = Entry{ArchID: archId, ChunkPtr: ptr, Slot: uint16(slot), Gen: gen}
+	s.entries[index] = Entry{ArchID: archId, ChunkPtr: ptr, Slot: slot, Gen: gen}
 }
 
 func (s *Index) grow(minLen uint32) {

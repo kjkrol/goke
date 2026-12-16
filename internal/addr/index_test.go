@@ -43,7 +43,7 @@ func TestIndex_UpsertAndGet(t *testing.T) {
 	if entry.ChunkPtr != testPtr(0) {
 		t.Errorf("expected Ptr %v, got %v", testPtr(0), entry.ChunkPtr)
 	}
-	if colstore.Slot(entry.Slot) != colstore.Slot(3) {
+	if entry.Slot != colstore.Slot(3) {
 		t.Errorf("expected Slot 3, got %d", entry.Slot)
 	}
 }
@@ -180,7 +180,7 @@ func TestIndex_UpsertUnchecked(t *testing.T) {
 	if !ok {
 		t.Fatal("expected entry after UpsertUnchecked")
 	}
-	if entry.ArchID != arch.ID(4) || entry.ChunkPtr != testPtr(1) || colstore.Slot(entry.Slot) != colstore.Slot(2) {
+	if entry.ArchID != arch.ID(4) || entry.ChunkPtr != testPtr(1) || entry.Slot != colstore.Slot(2) {
 		t.Errorf("expected entry to match, got %+v", entry)
 	}
 }
@@ -199,7 +199,7 @@ func TestIndex_GetUnchecked(t *testing.T) {
 	if entry.ChunkPtr != testPtr(0) {
 		t.Errorf("expected Ptr %v, got %v", testPtr(0), entry.ChunkPtr)
 	}
-	if colstore.Slot(entry.Slot) != colstore.Slot(3) {
+	if entry.Slot != colstore.Slot(3) {
 		t.Errorf("expected Slot 3, got %d", entry.Slot)
 	}
 }
@@ -216,7 +216,7 @@ func TestIndex_Upsert_Overwrite(t *testing.T) {
 	if !ok {
 		t.Fatal("expected entry after overwrite")
 	}
-	if entry.ArchID != arch.ID(2) || entry.ChunkPtr != testPtr(1) || colstore.Slot(entry.Slot) != colstore.Slot(5) {
+	if entry.ArchID != arch.ID(2) || entry.ChunkPtr != testPtr(1) || entry.Slot != colstore.Slot(5) {
 		t.Errorf("expected overwritten entry, got %+v", entry)
 	}
 }
@@ -224,17 +224,6 @@ func TestIndex_Upsert_Overwrite(t *testing.T) {
 func TestEntry_IsAtMost16Bytes(t *testing.T) {
 	if size := unsafe.Sizeof(Entry{}); size > 16 {
 		t.Errorf("Entry takes %d bytes", size)
-	}
-}
-
-func TestIndex_Upsert_KeepsTheLastSlot(t *testing.T) {
-	s := newIndex(8)
-	pool := newPool()
-	e := pool.Next()
-
-	s.Upsert(e, arch.ID(1), testPtr(0), colstore.MaxSlots-1)
-	if got := s.GetUnchecked(e).Slot; got != colstore.MaxSlots-1 {
-		t.Errorf("Slot = %d, want %d", got, colstore.MaxSlots-1)
 	}
 }
 

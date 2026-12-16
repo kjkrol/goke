@@ -33,7 +33,7 @@ func TestBook_SeedAndGet(t *testing.T) {
 		if entry.ArchID != arch.ID(5) {
 			t.Errorf("id %d: expected ArchID 5, got %d", i, entry.ArchID)
 		}
-		if colstore.Slot(entry.Slot) != colstore.Slot(i) {
+		if entry.Slot != colstore.Slot(i) {
 			t.Errorf("id %d: expected Slot %d, got %d", i, i, entry.Slot)
 		}
 		if entry.ChunkPtr != ptr {
@@ -71,7 +71,7 @@ func TestBook_Move(t *testing.T) {
 	if !ok {
 		t.Fatal("expected entry after Move")
 	}
-	if entry.ArchID != arch.ID(2) || entry.ChunkPtr != movePtr || colstore.Slot(entry.Slot) != colstore.Slot(4) {
+	if entry.ArchID != arch.ID(2) || entry.ChunkPtr != movePtr || entry.Slot != colstore.Slot(4) {
 		t.Errorf("expected updated address, got %+v", entry)
 	}
 }
@@ -141,8 +141,8 @@ func TestBook_MoveUnchecked(t *testing.T) {
 		if entry.ArchID != w.archID {
 			t.Errorf("entity %d: ArchID = %d; want %d", i, entry.ArchID, w.archID)
 		}
-		if entry.ChunkPtr != w.ptr || colstore.Slot(entry.Slot) != w.slot {
-			t.Errorf("entity %d: Ptr=%v Slot=%d; want Ptr=%v Slot=%d", i, entry.ChunkPtr, colstore.Slot(entry.Slot), w.ptr, w.slot)
+		if entry.ChunkPtr != w.ptr || entry.Slot != w.slot {
+			t.Errorf("entity %d: Ptr=%v Slot=%d; want Ptr=%v Slot=%d", i, entry.ChunkPtr, entry.Slot, w.ptr, w.slot)
 		}
 	}
 }
@@ -199,7 +199,7 @@ func TestBook_RestoreKnown(t *testing.T) {
 		if !ok {
 			t.Fatalf("id %d: expected entry after RestoreKnown", i)
 		}
-		if entry.ArchID != arch.ID(9) || entry.ChunkPtr != ptr || colstore.Slot(entry.Slot) != colstore.Slot(i) {
+		if entry.ArchID != arch.ID(9) || entry.ChunkPtr != ptr || entry.Slot != colstore.Slot(i) {
 			t.Errorf("id %d: unexpected entry %+v", i, entry)
 		}
 	}
