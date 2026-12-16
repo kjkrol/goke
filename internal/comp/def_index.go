@@ -63,6 +63,9 @@ func (r *DefIndex) Intern(t reflect.Type) Def {
 		Type:      t,
 		NeedsScan: len(offChunk) > 0,
 	}
+	if info.NeedsScan {
+		info.Ptrs = newPtrs(t)
+	}
 
 	r.typeIndex[t] = info
 	r.idIndex[id] = info

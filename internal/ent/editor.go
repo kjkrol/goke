@@ -114,7 +114,7 @@ func (m *Editor) applyGroup(srcArchID arch.ID, ids []uid.UID64, slotRefs []colst
 		m.scratch.dstRuns = append(m.scratch.dstRuns, dstChunkRun{ptr: dstPtr, startSlot: startSlot, n: batchN})
 
 		// Ids arrive in chunk order, so slotRefs form long ascending runs —
-		// each run costs one CopyMemory per column instead of per slot.
+		// each run costs one block copy per column instead of per slot.
 		i := 0
 		for i < batchN {
 			base := slotRefs[ei]

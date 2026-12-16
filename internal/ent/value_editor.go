@@ -32,7 +32,6 @@ type ValueEditor struct {
 		slotRefs []colstore.SlotRef
 		origIdx  []int
 		dstRuns  []dstChunkRun
-		payload  []byte // compacted-payload staging, used only when the slow path drops ids
 	}
 }
 
@@ -63,7 +62,7 @@ func (vm *ValueEditor) resolve(srcArchID arch.ID) arch.ID {
 
 // MigrateWithValue satisfies bulk.ValueMigrator. payload holds len(ids)
 // contiguous values (the added component's type, elemSize each) in the same
-// order as ids.
+// order as ids; the call may overwrite it.
 func (vm *ValueEditor) MigrateWithValue(snap bulk.ChunkSnapshot, ids []uid.UID64, payload unsafe.Pointer) {
 	if len(ids) == 0 {
 		return
@@ -74,19 +73,13 @@ func (vm *ValueEditor) MigrateWithValue(snap bulk.ChunkSnapshot, ids []uid.UID64
 		return
 	}
 
-	elemSize := vm.spec.AddDefs[0].Size
+	elemSize, ptrs := vm.spec.AddDefs[0].Size, vm.spec.AddDefs[0].Ptrs
 	if len(validIDs) < len(ids) && elemSize > 0 {
-		// Slow path dropped some ids — payload was built against the
-		// original ids order, so compact it in lockstep via origIdx (the
-		// slow path never reorders, only skips: origIdx[j] is the original
-		// index of the j-th survivor).
-		origIdx := vm.scratch.origIdx[:len(validIDs)]
-		vm.scratch.payload = growTo(vm.scratch.payload, len(validIDs)*int(elemSize))
-		compacted := unsafe.Pointer(unsafe.SliceData(vm.scratch.payload))
-		for j, i := range origIdx {
-			copyMemory(elemAt(compacted, j, elemSize), elemAt(payload, i, elemSize), elemSize)
+		// Dead ids were skipped in order: close their gaps in the payload, which nothing reads
+		// after this call.
+		for j, i := range vm.scratch.origIdx[:len(validIDs)] {
+			ptrs.Copy(elemAt(payload, j, elemSize), elemAt(payload, i, elemSize), 1, elemSize)
 		}
-		payload = compacted
 	}
 
 	vm.applyGroup(snap.ArchID, validIDs, slotRefs, payload)
@@ -123,7 +116,7 @@ func (vm *ValueEditor) applyGroup(srcArchID arch.ID, ids []uid.UID64, slotRefs [
 			if dst == nil {
 				return
 			}
-			copyMemory(dst, elemAt(payload, i, elemSize), elemSize)
+			addDef.Ptrs.Copy(dst, elemAt(payload, i, elemSize), 1, elemSize)
 		}
 		return
 	}
@@ -161,7 +154,7 @@ func (vm *ValueEditor) applyGroup(srcArchID arch.ID, ids []uid.UID64, slotRefs [
 				// canceled it back out of dst's composition — see the
 				// dstArchID == srcArchID branch above for the same case.
 				if colDst := dstTable.ComponentAt(dstPtr, dstSlot, addDef.ID); colDst != nil {
-					copyMemory(colDst, elemAt(payload, ei, elemSize), uintptr(run)*elemSize)
+					addDef.Ptrs.Copy(colDst, elemAt(payload, ei, elemSize), run, elemSize)
 				}
 			}
 
@@ -188,14 +181,6 @@ func (vm *ValueEditor) applyGroup(srcArchID arch.ID, ids []uid.UID64, slotRefs [
 	for _, sm := range srcMoves {
 		vm.addrBook.MoveUnchecked(sm.ID, srcArchID, sm.NewPtr, sm.NewSlot)
 	}
-}
-
-// copyMemory copies size bytes from src to dst. Duplicated locally rather
-// than imported — internal/ent's allow-list doesn't include
-// internal/chunk (whose CopyMemory does the same thing), matching the
-// existing precedent of internal/orch/scheduler.go's own private copy.
-func copyMemory(dst, src unsafe.Pointer, size uintptr) {
-	copy(unsafe.Slice((*byte)(dst), size), unsafe.Slice((*byte)(src), size))
 }
 
 // elemAt returns a pointer to the i-th elemSize-wide element of base.
