@@ -27,6 +27,8 @@
 // [Index.GetUnchecked] skips both the bounds check and the generation
 // check — for callers that already know the entity is alive (e.g. a prior
 // [Index.Get] on the same ID) and want to avoid paying for the check twice.
+// [Index.Lookup] and [Index.LookupIn] check the generation and return the
+// Entry in place, uncopied.
 //
 // # Book
 //

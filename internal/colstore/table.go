@@ -19,6 +19,9 @@ type Idx = chunk.Idx
 // Slot is the index of an entity slot within a chunk.
 type Slot = chunk.Slot
 
+// MaxSlots bounds the slots of a chunk: it is at most L1DataCacheSize, an entity at least its ID.
+const MaxSlots = chunk.L1DataCacheSize / 8
+
 // IDSeeder fills dst with valid entity IDs starting at (ptr, slot), including
 // any bookkeeping such as index registration.
 type IDSeeder func(dst []uid.UID64, ptr unsafe.Pointer, slot Slot)

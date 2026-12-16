@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+  ## [3.10.0]
+
+  ### Changed
+  * **`Query.SeekH` checks that the entity is alive.** It returns false for a removed one, as for
+  one of another archetype, and leaves the Cursor as it was; until now a removed entity was
+  undefined behavior. `q.SeekH(id) || q.Seek(id)` finds any entity. Over 1,024 entities it costs
+  0.3–0.7 ns more up to 2 components and 1–13% less from 3 on.
+  * **`Query.Seek` is faster**, most where consecutive entities are of different archetypes: over 8
+  mixed ones 5–14% less, over one 2–7%.
+  * **The entity index takes 16 bytes per entity**, down from 24.
+
   ## [3.9.1]
 
   ### Changed

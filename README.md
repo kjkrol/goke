@@ -125,8 +125,8 @@ Benchmarked at a population of **1,024** entities (**100,000** for `Remove Entit
 | :--- | :--- | :--- | :--- | :--- |
 | **Throughput** | **Iteration (Query.All)** | **0.39 - 4.12 ns/ent** | **0** | Linear SoA (0-10 components) |
 | **Subset Query** | **Pick (per-entity)** | **5.3 - 17.1 ns/ent** | **0** | Per-entity record lookup + pointer math |
-| **Direct Access** | **Seek (single entity)** | **4.0 - 17.9 ns/ent** | **0** | Index lookup, independent of include/exclude mask |
-| **Direct Access** | **SeekH (homogeneous, cached archetype)** | **2.1 - 15.7 ns/ent** | **0** | Skips generation/mask checks after a prior Seek |
+| **Direct Access** | **Seek (single entity)** | **3.8 - 17.9 ns/ent** | **0** | Index lookup, independent of include/exclude mask |
+| **Direct Access** | **SeekH (homogeneous, cached archetype)** | **2.5 - 14.7 ns/ent** | **0** | Inlined; finds live entities of the last Seek's archetype |
 | **Structural** | **Batch Create** | **8.0 - 18.8 ns/ent** | 0-1 | Factory-based chunk writes |
 | **Structural** | **Add Component** | **5.3 - 27.9 ns/ent** | 0 (grows past N=8) | Archetype migration (1 → 1+N components) |
 | **Structural** | **Add Tag** | **5.3 - 5.5 ns/ent** | **0** | Archetype migration (zero-size component) |

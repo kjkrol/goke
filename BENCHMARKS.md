@@ -128,6 +128,10 @@ with 3.5.0 on the same machine: against it `All` within the noise, `Pick` −6%,
 `SeekH` −9% (medians over the component counts), as a query's walk now lives in the Query and
 `Seek` reads tables baked as archetypes come.
 
+`Seek` and `SeekH` are measured again for 3.10.0, the same way against 3.9.1: `Seek` −4%; `SeekH`,
+which now checks that the entity is alive, 0.3–0.7 ns dearer up to 2 components and 1–13% cheaper
+from 3 on. `Pick` is −1%.
+
 | Components | ns/ent |
 | :--- | ---: |
 | 0 (entity only) | 0.3850 |
@@ -168,35 +172,35 @@ Branch-free, zero-allocation, linear in component count — 0 B/op and 0 allocs/
 
 | Components | sorted ns/ent | random ns/ent |
 | :--- | ---: | ---: |
-| 0 | 3.961 | 4.018 |
-| 1 | 6.098 | 6.385 |
-| 2 | 6.462 | 7.780 |
-| 3 | 8.434 | 9.646 |
-| 4 | 8.445 | 9.985 |
-| 5 | 10.11 | 11.47 |
-| 6 | 10.59 | 12.80 |
-| 7 | 12.02 | 14.03 |
-| 8 | 12.52 | 15.46 |
-| 9 | 14.82 | 17.86 |
-| 10 | 14.74 | 17.67 |
+| 0 | 3.822 | 3.893 |
+| 1 | 5.776 | 6.069 |
+| 2 | 6.570 | 7.041 |
+| 3 | 8.648 | 9.459 |
+| 4 | 8.657 | 9.534 |
+| 5 | 10.28 | 11.55 |
+| 6 | 10.91 | 12.15 |
+| 7 | 12.25 | 14.17 |
+| 8 | 12.93 | 14.95 |
+| 9 | 17.11 | 17.93 |
+| 10 | 14.95 | 17.28 |
 
 ### Query.SeekH (homogeneous seek fast path, 512 of 1,024 entities)
 
-`SeekH` skips `Seek`'s generation check and archetype-change check, assuming the entity is alive and shares the archetype cached by a prior `Seek` call — the pattern for a batch of entities already known to belong to one archetype. Each iteration below seeds the cache with one `Seek`, then runs `SeekH` for the rest of the subset.
+`SeekH` finds an entity of the archetype cached by a prior `Seek` call, and no other — the pattern for a batch of entities already known to belong to one archetype. It checks that the entity is alive, as `Seek` does, and inlines into the caller, where `Seek` is a call. Each iteration below seeds the cache with one `Seek`, then runs `SeekH` for the rest of the subset.
 
 | Components | sorted ns/ent | random ns/ent |
 | :--- | ---: | ---: |
-| 0 | 2.098 | 2.095 |
-| 1 | 3.378 | 3.776 |
-| 2 | 3.644 | 4.461 |
-| 3 | 6.275 | 7.108 |
-| 4 | 6.727 | 8.026 |
-| 5 | 8.187 | 9.963 |
-| 6 | 8.213 | 9.807 |
-| 7 | 9.388 | 11.91 |
-| 8 | 10.76 | 13.46 |
-| 9 | 12.01 | 14.91 |
-| 10 | 12.62 | 15.72 |
+| 0 | 2.478 | 2.471 |
+| 1 | 4.043 | 4.249 |
+| 2 | 4.490 | 4.786 |
+| 3 | 6.098 | 7.313 |
+| 4 | 6.331 | 7.248 |
+| 5 | 7.868 | 8.969 |
+| 6 | 7.945 | 9.285 |
+| 7 | 9.736 | 11.66 |
+| 8 | 9.982 | 12.46 |
+| 9 | 12.03 | 14.21 |
+| 10 | 12.14 | 14.74 |
 
 ### Query.Optional vs. two Include/Exclude queries
 

@@ -32,6 +32,29 @@ func (s *Index) GetUnchecked(entityID uid.UID64) Entry {
 	return s.entries[index]
 }
 
+// Lookup is the Entry entityID's generation matches, nil if none; a dead entity's carries
+// arch.NullID. It stays s's, good until s changes.
+func (s *Index) Lookup(entityID uid.UID64) *Entry {
+	index, gen := entityID.Unpack()
+	if uint(index) >= uint(len(s.entries)) {
+		return nil
+	}
+	if e := &s.entries[index]; e.Gen == gen {
+		return e
+	}
+	return nil
+}
+
+// LookupIn is Lookup of an entity in the archetype archID alone.
+func (s *Index) LookupIn(id uid.UID64, archID arch.ID) *Entry {
+	if i := uint(uint32(id)); i < uint(len(s.entries)) {
+		if e := &s.entries[i]; e.Gen == uint32(id>>uid.GenerationShift)&uid.GenerationMask && e.ArchID == archID {
+			return e
+		}
+	}
+	return nil
+}
+
 // Get returns the Entry for the given entity ID, or false if the ID is invalid
 // (wrong generation) or has no registered address.
 func (s *Index) Get(entityID uid.UID64) (Entry, bool) {
@@ -51,7 +74,7 @@ func (s *Index) Upsert(entityID uid.UID64, archId arch.ID, ptr unsafe.Pointer, s
 	if uint(index) >= uint(len(s.entries)) {
 		s.grow(index + 1)
 	}
-	s.entries[index] = Entry{ArchID: archId, ChunkPtr: ptr, Slot: slot, Gen: gen}
+	s.entries[index] = Entry{ArchID: archId, ChunkPtr: ptr, Slot: uint16(slot), Gen: gen}
 }
 
 func (s *Index) Clear(entityID uid.UID64) {
@@ -72,7 +95,7 @@ func (s *Index) EnsureCap(minLen uint32) {
 
 func (s *Index) UpsertUnchecked(entityID uid.UID64, archId arch.ID, ptr unsafe.Pointer, slot colstore.Slot) {
 	index, gen := entityID.Unpack()
-	s.entries[index] = Entry{ArchID: archId, ChunkPtr: ptr, Slot: slot, Gen: gen}
+	s.entries[index] = Entry{ArchID: archId, ChunkPtr: ptr, Slot: uint16(slot), Gen: gen}
 }
 
 func (s *Index) grow(minLen uint32) {

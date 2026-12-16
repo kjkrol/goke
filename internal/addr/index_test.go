@@ -43,7 +43,7 @@ func TestIndex_UpsertAndGet(t *testing.T) {
 	if entry.ChunkPtr != testPtr(0) {
 		t.Errorf("expected Ptr %v, got %v", testPtr(0), entry.ChunkPtr)
 	}
-	if entry.Slot != colstore.Slot(3) {
+	if colstore.Slot(entry.Slot) != colstore.Slot(3) {
 		t.Errorf("expected Slot 3, got %d", entry.Slot)
 	}
 }
@@ -180,7 +180,7 @@ func TestIndex_UpsertUnchecked(t *testing.T) {
 	if !ok {
 		t.Fatal("expected entry after UpsertUnchecked")
 	}
-	if entry.ArchID != arch.ID(4) || entry.ChunkPtr != testPtr(1) || entry.Slot != colstore.Slot(2) {
+	if entry.ArchID != arch.ID(4) || entry.ChunkPtr != testPtr(1) || colstore.Slot(entry.Slot) != colstore.Slot(2) {
 		t.Errorf("expected entry to match, got %+v", entry)
 	}
 }
@@ -199,7 +199,7 @@ func TestIndex_GetUnchecked(t *testing.T) {
 	if entry.ChunkPtr != testPtr(0) {
 		t.Errorf("expected Ptr %v, got %v", testPtr(0), entry.ChunkPtr)
 	}
-	if entry.Slot != colstore.Slot(3) {
+	if colstore.Slot(entry.Slot) != colstore.Slot(3) {
 		t.Errorf("expected Slot 3, got %d", entry.Slot)
 	}
 }
@@ -216,7 +216,57 @@ func TestIndex_Upsert_Overwrite(t *testing.T) {
 	if !ok {
 		t.Fatal("expected entry after overwrite")
 	}
-	if entry.ArchID != arch.ID(2) || entry.ChunkPtr != testPtr(1) || entry.Slot != colstore.Slot(5) {
+	if entry.ArchID != arch.ID(2) || entry.ChunkPtr != testPtr(1) || colstore.Slot(entry.Slot) != colstore.Slot(5) {
 		t.Errorf("expected overwritten entry, got %+v", entry)
+	}
+}
+
+func TestEntry_IsAtMost16Bytes(t *testing.T) {
+	if size := unsafe.Sizeof(Entry{}); size > 16 {
+		t.Errorf("Entry takes %d bytes", size)
+	}
+}
+
+func TestIndex_Upsert_KeepsTheLastSlot(t *testing.T) {
+	s := newIndex(8)
+	pool := newPool()
+	e := pool.Next()
+
+	s.Upsert(e, arch.ID(1), testPtr(0), colstore.MaxSlots-1)
+	if got := s.GetUnchecked(e).Slot; got != colstore.MaxSlots-1 {
+		t.Errorf("Slot = %d, want %d", got, colstore.MaxSlots-1)
+	}
+}
+
+func TestIndex_Lookup(t *testing.T) {
+	s := newIndex(8)
+	pool := newPool()
+	e := pool.Next()
+	s.Upsert(e, arch.ID(2), testPtr(1), colstore.Slot(3))
+	stale := e + 1<<uid.GenerationShift
+	beyond := uid.UID64(100)
+
+	want := Entry{ArchID: 2, ChunkPtr: testPtr(1), Slot: 3, Gen: s.entries[uint32(e)].Gen}
+	if got := s.Lookup(e); got == nil || *got != want {
+		t.Errorf("Lookup = %+v, want %+v", got, want)
+	}
+	if got := s.LookupIn(e, 2); got == nil || *got != want {
+		t.Errorf("LookupIn = %+v, want %+v", got, want)
+	}
+	if s.LookupIn(e, 1) != nil {
+		t.Error("LookupIn finds the entity in an archetype it is not in")
+	}
+	for _, id := range []uid.UID64{stale, beyond} {
+		if s.Lookup(id) != nil || s.LookupIn(id, 2) != nil {
+			t.Errorf("%v is found", id)
+		}
+	}
+
+	s.Clear(e)
+	if got := s.Lookup(e); got != nil && got.ArchID != arch.NullID {
+		t.Errorf("a cleared entity is found in archetype %d", got.ArchID)
+	}
+	if s.LookupIn(e, 2) != nil {
+		t.Error("LookupIn finds a cleared entity")
 	}
 }

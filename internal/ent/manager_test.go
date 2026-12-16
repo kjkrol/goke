@@ -7,6 +7,7 @@ import (
 	"github.com/kjkrol/uid"
 
 	"github.com/kjkrol/goke/v3/internal/arch"
+	"github.com/kjkrol/goke/v3/internal/colstore"
 	"github.com/kjkrol/goke/v3/internal/comp"
 	"github.com/kjkrol/goke/v3/internal/ent"
 )
@@ -227,7 +228,7 @@ func TestManager_RemoveComp_MigratesWithoutUnlinking(t *testing.T) {
 		t.Error("expected Position bit to survive the migration")
 	}
 
-	got := *(*Position)(m.ArchCatalog.Archetypes[entry.ArchID].Table.ComponentAt(entry.ChunkPtr, entry.Slot, posDef.ID))
+	got := *(*Position)(m.ArchCatalog.Archetypes[entry.ArchID].Table.ComponentAt(entry.ChunkPtr, colstore.Slot(entry.Slot), posDef.ID))
 	if got != (Position{X: 3, Y: 4}) {
 		t.Errorf("expected Position data to survive migration, got %+v", got)
 	}

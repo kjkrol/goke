@@ -7,6 +7,7 @@ import (
 	"github.com/kjkrol/uid"
 
 	"github.com/kjkrol/goke/v3/internal/bulk"
+	"github.com/kjkrol/goke/v3/internal/colstore"
 	"github.com/kjkrol/goke/v3/internal/comp"
 	"github.com/kjkrol/goke/v3/internal/ent"
 	"github.com/kjkrol/goke/v3/iter"
@@ -149,7 +150,7 @@ func TestEditor_Migrate_AddAlreadyPresentComponent_IsNoOp(t *testing.T) {
 	entry0Before, _ := m.AddressBook.Get(ids[0])
 	srcArchID := entry0Before.ArchID
 	want := mPosition{X: 3.14, Y: 2.71}
-	*(*mPosition)(m.ArchCatalog.Archetypes[srcArchID].Table.ComponentAt(entry0Before.ChunkPtr, entry0Before.Slot, posDef.ID)) = want
+	*(*mPosition)(m.ArchCatalog.Archetypes[srcArchID].Table.ComponentAt(entry0Before.ChunkPtr, colstore.Slot(entry0Before.Slot), posDef.ID)) = want
 
 	var editSpec comp.EditSpec
 	editSpec.Init(&mi, comp.Add(new(iter.ArrayRef[mVelocity]))) // Vel already present on every source entity
@@ -178,7 +179,7 @@ func TestEditor_Migrate_AddAlreadyPresentComponent_IsNoOp(t *testing.T) {
 		}
 	}
 
-	got := *(*mPosition)(m.ArchCatalog.Archetypes[srcArchID].Table.ComponentAt(entry0Before.ChunkPtr, entry0Before.Slot, posDef.ID))
+	got := *(*mPosition)(m.ArchCatalog.Archetypes[srcArchID].Table.ComponentAt(entry0Before.ChunkPtr, colstore.Slot(entry0Before.Slot), posDef.ID))
 	if got != want {
 		t.Errorf("Pos after no-op migration: got %+v, want %+v", got, want)
 	}
@@ -345,7 +346,7 @@ func TestEditor_Migrate_DataPreserved(t *testing.T) {
 
 	entry0, _ := m.AddressBook.Get(ids[0])
 	want := mPosition{X: 3.14, Y: 2.71}
-	*(*mPosition)(m.ArchCatalog.Archetypes[entry0.ArchID].Table.ComponentAt(entry0.ChunkPtr, entry0.Slot, posDef.ID)) = want
+	*(*mPosition)(m.ArchCatalog.Archetypes[entry0.ArchID].Table.ComponentAt(entry0.ChunkPtr, colstore.Slot(entry0.Slot), posDef.ID)) = want
 
 	var editSpec comp.EditSpec
 	editSpec.Init(&mi, comp.Add(new(iter.ArrayRef[mVelocity])))
@@ -354,7 +355,7 @@ func TestEditor_Migrate_DataPreserved(t *testing.T) {
 	applyByChunks(m, editor, ids)
 
 	entryNew, _ := m.AddressBook.Get(ids[0])
-	got := *(*mPosition)(m.ArchCatalog.Archetypes[entryNew.ArchID].Table.ComponentAt(entryNew.ChunkPtr, entryNew.Slot, posDef.ID))
+	got := *(*mPosition)(m.ArchCatalog.Archetypes[entryNew.ArchID].Table.ComponentAt(entryNew.ChunkPtr, colstore.Slot(entryNew.Slot), posDef.ID))
 	if got != want {
 		t.Errorf("Pos after migration: got %+v, want %+v", got, want)
 	}
